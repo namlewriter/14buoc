@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Phòng ngủ Mơ</title>
-<meta name="claude:search" content="Game phòng ngủ 3D tiếng Việt. Người chơi chọn nhân vật nam hoặc nữ (người lớn) với tủ đồ riêng, đi lại trong phòng, đổi 8 kiểu giường như lồng chim hay lớp học, thay đồ ngủ và đồ cosplay, chỉnh màu và độ sáng đèn, xem TV và YouTube cùng nhau, đánh cờ vua hai người hoặc với máy ở phòng giải trí, nghe nhạc, massage vai lưng, ôm hôn, tập makeup, phối đồ dạo phố, chơi chung tối đa 6 người bằng link mời, chat, vuốt mèo, nằm nghỉ và ngủ có tiếng ngáy. Màu hồng mâm xôi, xanh ngọc và vàng. Dạng dress-up, trang trí phòng, 3D bedroom simulator.">
+<meta name="claude:search" content="Game phòng ngủ 3D tiếng Việt. Người chơi chọn nhân vật nam hoặc nữ (người lớn) với tủ đồ riêng, đi lại trong phòng, đổi 8 kiểu giường như lồng chim hay lớp học, thay đồ ngủ và đồ cosplay, chỉnh màu và độ sáng đèn, xem TV và YouTube cùng nhau, nấu ăn, tắm bồn, đánh gối, khiêu vũ, ngắm sao, đánh cờ vua hai người hoặc với máy ở phòng giải trí, nghe nhạc, massage vai lưng, ôm hôn, tập makeup, phối đồ dạo phố, chơi chung tối đa 6 người bằng link mời, chat, vuốt mèo, nằm nghỉ và ngủ có tiếng ngáy. Màu hồng mâm xôi, xanh ngọc và vàng. Dạng dress-up, trang trí phòng, 3D bedroom simulator.">
 <meta property="og:title" content="Phòng ngủ Mơ"><meta property="og:description" content="Game phòng ngủ 3D: rủ bạn bè vào chung phòng, xem YouTube, đánh cờ vua, phối đồ, cosplay, tập makeup, ngủ khò khò.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Paytone+One&display=swap">
@@ -60,6 +60,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .fx{position:fixed;left:0;top:0;pointer-events:none;font:400 30px "Paytone One",sans-serif;color:#fff;-webkit-text-stroke:5px var(--deep);paint-order:stroke fill}
 @media(pointer:coarse){#joy{display:block}#hint kbd{display:none}#hint{bottom:auto;top:150px}}
 @media(max-width:640px){#dock{left:8px;right:8px;transform:none;bottom:10px;gap:2px}#dock button{flex:1 1 auto;width:auto;padding:0 2px;white-space:nowrap}#say{top:100px}#hint{top:180px!important;bottom:auto!important}}
+
 </style>
 <div id="yt" hidden></div>
 <div id="hud" hidden>
@@ -72,7 +73,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <button id="bHelp" aria-label="Cách chơi" title="Cách chơi"><svg class="i"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"/></svg></button></div>
 <div id="tagn"></div><div id="mybub" class="ptag" hidden><b hidden></b><span></span></div>
 <section id="chat" aria-label="Chat" hidden><header><b>Chat</b><button id="cx">Đóng</button></header><div id="clog" role="log"></div><form id="cform"><input id="cin" maxlength="140" autocomplete="off" placeholder="Nhắn cả phòng" aria-label="Tin nhắn"><button class="big">Gửi</button></form></section>
-<div id="ask" role="alertdialog" aria-labelledby="askm" hidden><p id="askm"></p><div class="seg"><button id="askn">Để sau</button><button class="big" id="asky">Đồng ý</button></div></div><div id="hint"></div><div id="joy"><i></i></div><nav id="dock" aria-label="Tùy chỉnh"></nav></div>
+<div id="ask" role="alertdialog" aria-labelledby="askm" hidden><p id="askm"></p><div class="seg"><button id="askn">Để sau</button><button class="big" id="asky">Đồng ý</button></div></div><div id="pf" role="status" hidden></div><div id="hint"></div><div id="joy"><i></i></div><nav id="dock" aria-label="Tùy chỉnh"></nav></div>
 <div id="say" data-off role="status"></div>
 
 <style>
@@ -90,12 +91,14 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .task{background:#dff0ef;border-radius:16px;padding:14px 16px;margin-top:4px}.task p{margin:4px 0!important}.res:empty{display:none}.res{font-weight:600}.big.alt{background:var(--deep)}.big.alt:hover{background:#2f0a1a}
 .plr{display:flex;align-items:center;gap:8px;min-height:40px;font-weight:500}.plr i{width:18px;height:18px;border-radius:50%;background:#fff1da;box-shadow:inset 0 0 0 2px #5b1230;flex:none}.plr i.b{background:#5b1230}.plr em{font-style:normal;font-weight:700;color:var(--teal)}.plr button{margin-left:auto;min-height:36px;padding:4px 12px;border-radius:10px;background:var(--rasp);color:#fff;font-size:14px;font-weight:600}.mvs{white-space:pre-wrap;font-variant-numeric:tabular-nums}
 #yt{position:fixed;background:#000}#yt iframe{display:block;width:100%;height:100%;border:0}
+#pf{position:fixed;left:50%;top:78px;transform:translateX(-50%);background:var(--deep);color:#fff;border-radius:16px;padding:10px 20px;font-weight:600;font-size:17px;white-space:pre;max-width:94vw}.bar{height:18px;border-radius:9px;background:#fbe6ec;overflow:hidden;position:relative;margin:4px 0 2px}.bar i{display:block;height:100%;background:var(--sun)}.bar u{position:absolute;top:0;bottom:0;border-inline:2px solid var(--teal);background:#1f7f8b33}.bar.hot i{background:#e4572e}
 #pbody p{font-size:15px;margin:8px 0}
 @media(max-width:640px){#pan{left:0;right:0;top:auto;bottom:0;width:auto;height:52%;border-radius:22px 22px 0 0}.card{font-size:13px}#pan header{padding-top:10px}#pan.low{height:41%}}
+@media(max-width:640px){#pf{top:104px;font-size:15px;padding:8px 14px}body:has(#pf:not([hidden])) #hint,body.wet #hint{top:auto!important;bottom:92px!important}body:has(#pf:not([hidden])) #say{top:156px}body:has(#pf:not([hidden])) #joy,body.wet #joy{display:none}}
 @media(max-height:520px){body:has(#pan.low:not([hidden])) #dock{display:none}}
 </style>
 <aside id="pan" hidden aria-label="Bảng tùy chỉnh"><header><h2 id="pt"></h2><button id="pr">Ngẫu nhiên</button><button id="px" aria-label="Đóng">Đóng</button></header><div id="pbody"></div></aside>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="kit.js?v=10"></script><script src="people.js?v=10"></script><script src="beds.js?v=10"></script><script src="room.js?v=10"></script><script src="tv.js?v=10"></script><script src="chess.js?v=10"></script><script src="lounge.js?v=10"></script><script src="yt.js?v=10"></script><script src="net.js?v=10"></script><script src="main.js?v=10"></script>
+<script src="kit.js?v=11"></script><script src="people.js?v=11"></script><script src="beds.js?v=11"></script><script src="room.js?v=11"></script><script src="tv.js?v=11"></script><script src="chess.js?v=11"></script><script src="lounge.js?v=11"></script><script src="home.js?v=11"></script><script src="yt.js?v=11"></script><script src="net.js?v=11"></script><script src="main.js?v=11"></script>
 </body></html>
