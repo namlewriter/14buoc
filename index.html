@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Phòng ngủ Mơ</title>
-<meta name="claude:search" content="Game phòng ngủ 3D tiếng Việt. Người chơi chọn nhân vật nam hoặc nữ (người lớn) với tủ đồ riêng, đi lại trong phòng, đổi 8 kiểu giường như lồng chim hay lớp học, thay đồ ngủ và đồ cosplay, chỉnh màu và độ sáng đèn, xem TV, đánh cờ vua hai người hoặc với máy ở phòng giải trí, nghe nhạc, massage vai lưng, ôm hôn, tập makeup, phối đồ dạo phố, chơi chung tối đa 6 người bằng link mời, chat, vuốt mèo, nằm nghỉ và ngủ có tiếng ngáy. Màu hồng mâm xôi, xanh ngọc và vàng. Dạng dress-up, trang trí phòng, 3D bedroom simulator.">
-<meta property="og:title" content="Phòng ngủ Mơ"><meta property="og:description" content="Game phòng ngủ 3D: rủ bạn bè vào chung phòng, xem TV, đánh cờ vua, phối đồ, cosplay, tập makeup, ngủ khò khò.">
+<meta name="claude:search" content="Game phòng ngủ 3D tiếng Việt. Người chơi chọn nhân vật nam hoặc nữ (người lớn) với tủ đồ riêng, đi lại trong phòng, đổi 8 kiểu giường như lồng chim hay lớp học, thay đồ ngủ và đồ cosplay, chỉnh màu và độ sáng đèn, xem TV và YouTube cùng nhau, đánh cờ vua hai người hoặc với máy ở phòng giải trí, nghe nhạc, massage vai lưng, ôm hôn, tập makeup, phối đồ dạo phố, chơi chung tối đa 6 người bằng link mời, chat, vuốt mèo, nằm nghỉ và ngủ có tiếng ngáy. Màu hồng mâm xôi, xanh ngọc và vàng. Dạng dress-up, trang trí phòng, 3D bedroom simulator.">
+<meta property="og:title" content="Phòng ngủ Mơ"><meta property="og:description" content="Game phòng ngủ 3D: rủ bạn bè vào chung phòng, xem YouTube, đánh cờ vua, phối đồ, cosplay, tập makeup, ngủ khò khò.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Paytone+One&display=swap">
 <style>
@@ -61,6 +61,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @media(pointer:coarse){#joy{display:block}#hint kbd{display:none}#hint{bottom:auto;top:150px}}
 @media(max-width:640px){#dock{left:8px;right:8px;transform:none;bottom:10px;gap:2px}#dock button{flex:1 1 auto;width:auto;padding:0 2px;white-space:nowrap}#say{top:100px}#hint{top:180px!important;bottom:auto!important}}
 </style>
+<div id="yt" hidden></div>
 <div id="hud" hidden>
 <div id="top"><div id="tag"><span id="who"></span><small id="clk"></small></div>
 <button id="bNet" aria-label="Chơi chung" title="Chơi chung" aria-pressed="false"><svg class="i"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM2 20c0-8 14-8 14 0M16 4.500a4 4 0 0 1 0 7M19 14c2 1 3 3 3 6"/></svg></button>
@@ -88,6 +89,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .file{display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}.file:focus-within{outline:3px solid var(--teal);outline-offset:2px}
 .task{background:#dff0ef;border-radius:16px;padding:14px 16px;margin-top:4px}.task p{margin:4px 0!important}.res:empty{display:none}.res{font-weight:600}.big.alt{background:var(--deep)}.big.alt:hover{background:#2f0a1a}
 .plr{display:flex;align-items:center;gap:8px;min-height:40px;font-weight:500}.plr i{width:18px;height:18px;border-radius:50%;background:#fff1da;box-shadow:inset 0 0 0 2px #5b1230;flex:none}.plr i.b{background:#5b1230}.plr em{font-style:normal;font-weight:700;color:var(--teal)}.plr button{margin-left:auto;min-height:36px;padding:4px 12px;border-radius:10px;background:var(--rasp);color:#fff;font-size:14px;font-weight:600}.mvs{white-space:pre-wrap;font-variant-numeric:tabular-nums}
+#yt{position:fixed;background:#000}#yt iframe{display:block;width:100%;height:100%;border:0}
 #pbody p{font-size:15px;margin:8px 0}
 @media(max-width:640px){#pan{left:0;right:0;top:auto;bottom:0;width:auto;height:52%;border-radius:22px 22px 0 0}.card{font-size:13px}#pan header{padding-top:10px}#pan.low{height:41%}}
 @media(max-height:520px){body:has(#pan.low:not([hidden])) #dock{display:none}}
@@ -95,5 +97,5 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <aside id="pan" hidden aria-label="Bảng tùy chỉnh"><header><h2 id="pt"></h2><button id="pr">Ngẫu nhiên</button><button id="px" aria-label="Đóng">Đóng</button></header><div id="pbody"></div></aside>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="kit.js?v=8"></script><script src="people.js?v=8"></script><script src="beds.js?v=8"></script><script src="room.js?v=8"></script><script src="tv.js?v=8"></script><script src="chess.js?v=8"></script><script src="lounge.js?v=8"></script><script src="net.js?v=8"></script><script src="main.js?v=8"></script>
+<script src="kit.js?v=9"></script><script src="people.js?v=9"></script><script src="beds.js?v=9"></script><script src="room.js?v=9"></script><script src="tv.js?v=9"></script><script src="chess.js?v=9"></script><script src="lounge.js?v=9"></script><script src="yt.js?v=9"></script><script src="net.js?v=9"></script><script src="main.js?v=9"></script>
 </body></html>
