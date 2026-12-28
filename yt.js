@@ -6,15 +6,15 @@ function ytParse(s) {
   return /^[\w-]{11}$/.test(id || '') ? { id, at } : null;
 }
 function makeYT(h) {
-  const box = document.getElementById('yt'), ORG = 'https://www.youtube-nocookie.com'; let fr = null, Y = null, pos = 0, shown = false, state = -1;
+  const box = document.getElementById(h.box || 'yt'), ORG = 'https://www.youtube-nocookie.com'; let fr = null, Y = null, pos = 0, shown = false, state = -1;
   const cmd = (func, args = []) => { try { fr?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), ORG); } catch {} };
   const now = () => Y ? Math.max(0, Math.floor(Y.at + (Date.now() - Y.t0) / 1000)) : 0;
   function build() {
-    box.textContent = ''; state = -1; fr = document.createElement('iframe'); fr.title = 'Video YouTube trên TV'; fr.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
+    box.textContent = ''; state = -1; fr = document.createElement('iframe'); fr.title = h.title || 'Video YouTube trên TV'; fr.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; fr.allowFullscreen = true; fr.referrerPolicy = 'strict-origin-when-cross-origin';
     fr.onload = () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'tv' }), ORG); } catch {} for (const e of ['onError', 'onStateChange']) cmd('addEventListener', [e]); cmd('setVolume', [h.vol()]); };
     fr.src = `${ORG}/embed/${Y.id}?autoplay=1&enablejsapi=1&playsinline=1&rel=0&hl=vi&start=${now()}&origin=${encodeURIComponent(location.origin)}`; box.append(fr);
   }
-  addEventListener('message', e => { if (!fr || e.source !== fr.contentWindow || e.origin !== ORG) return; let d; try { d = JSON.parse(e.data); } catch { return; } if (d.info && typeof d.info === 'object') { if (Number.isFinite(d.info.currentTime)) pos = d.info.currentTime; if (Number.isFinite(d.info.playerState)) state = d.info.playerState; } if (d.event === 'onStateChange') state = d.info; if (d.event === 'onError') h.err(d.info); });
+  addEventListener('message', e => { if (!fr || e.source !== fr.contentWindow || e.origin !== ORG) return; let d; try { d = JSON.parse(e.data); } catch { return; } if (d.info && typeof d.info === 'object') { if (Number.isFinite(d.info.currentTime)) pos = d.info.currentTime; if (Number.isFinite(d.info.playerState)) state = d.info.playerState; } if (d.event === 'onStateChange') { state = d.info; if (state === 0) h.end?.(); } if (d.event === 'onError') h.err(d.info); });
   return {
     get on() { return !!Y; }, get id() { return Y?.id || ''; }, get playing() { return state === 1; }, pos: () => fr ? pos : now(), now, get frame() { return fr; },
     set(id, at) { Y = id ? { id, at: at || 0, t0: Date.now() } : null; box.textContent = ''; fr = null; pos = at || 0; shown = false; box.hidden = true; },
