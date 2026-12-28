@@ -18,6 +18,7 @@ function makeNet(h) {
   // Chủ phòng: nhận một tin, gửi cho người cần biết, và tự dùng nếu tin dành cho mình
   function route(from, m) {
     if (m.t === 'mz') { if (m.to === 'h') { if (from !== 'h') h.on(from, m); } else if (conns.has(m.to)) tx(conns.get(m.to), { ...m, f: from }); return; }
+    if (m.t === 'ci') { if (from !== 'h') h.on(from, m); return; } if (m.t === 'cs' && from !== 'h') return;
     cast({ ...m, f: from }, from); if (from !== 'h') h.on(from, m);
   }
   function drop(id) { const c = conns.get(id); if (!c) return; conns.delete(id); known.delete(id); try { c.close(); } catch {} cast({ t: 'left', f: id }); h.left(id); }
@@ -42,7 +43,7 @@ function makeNet(h) {
     c.on('data', m => {
       if (!m || typeof m !== 'object' || typeof m.t !== 'string') return; const t = Date.now(); c.seen = t; if (t - w > 1000) { w = t; n = 0; } if (++n > 80) return;
       if (!id) { if (m.t !== 'hi') return; const p = h.okP(m.p); if (conns.size >= NET_MAX - 1 || !p) { tx(c, { t: 'full' }); setTimeout(() => c.close(), 600); return; }
-        id = 'g' + ++seq; conns.set(id, c); known.add(id); tx(c, { t: 'in', you: id, all: h.all(), w: h.world() }); cast({ t: 'join', f: id, p: h.wire(p) }, id); h.join(id, p); return; }
+        id = 'g' + ++seq; conns.set(id, c); known.add(id); tx(c, { t: 'in', you: id, all: h.all(), w: h.world(), g: h.game() }); cast({ t: 'join', f: id, p: h.wire(p) }, id); h.join(id, p); return; }
       if (!conns.has(id)) return; const q = h.ok(m); if (q) route(id, q);
     });
     const bye = () => { if (id) drop(id); }; c.on('close', bye); c.on('error', bye);
@@ -58,7 +59,7 @@ function makeNet(h) {
           if (!m || typeof m !== 'object') return; c.seen = Date.now();
           if (m.t === 'full') return fail(new Error('full'));
           if (m.t === 'kick' && done && N.on) { stop(); return h.end('kick'); }
-          if (m.t === 'in' && !done && typeof m.you === 'string') { done = true; clearTimeout(t); N.on = true; N.host = false; N.id = m.you; N.code = code; h.world(m.w); for (const a of Array.isArray(m.all) ? m.all.slice(0, NET_MAX) : []) { const q = h.okP(a?.p); if (q && typeof a.id === 'string' && a.id !== m.you) { known.add(a.id); h.join(a.id, q, h.ok({ t: 's', s: a.s })?.s); } } beat = setInterval(() => { tx(c, { t: 'hb' }); if (Date.now() - c.seen > 60000) lost(); }, 5000); ok(); return; }
+          if (m.t === 'in' && !done && typeof m.you === 'string') { done = true; clearTimeout(t); N.on = true; N.host = false; N.id = m.you; N.code = code; h.world(m.w); h.game(m.g); for (const a of Array.isArray(m.all) ? m.all.slice(0, NET_MAX) : []) { const q = h.okP(a?.p); if (q && typeof a.id === 'string' && a.id !== m.you) { known.add(a.id); h.join(a.id, q, h.ok({ t: 's', s: a.s })?.s); } } beat = setInterval(() => { tx(c, { t: 'hb' }); if (Date.now() - c.seen > 60000) lost(); }, 5000); ok(); return; }
           if (!N.on || typeof m.f !== 'string' || m.f === N.id) return;
           if (m.t === 'join') { const q = h.okP(m.p); if (q && known.size < NET_MAX) { known.add(m.f); h.join(m.f, q); } return; }
           if (!known.has(m.f)) return; if (m.t === 'left') { known.delete(m.f); return h.left(m.f); } const q = h.ok(m); if (q) h.on(m.f, q);
