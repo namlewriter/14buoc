@@ -106,7 +106,7 @@ function start() {
       if (pair === 'hon') { v.aL = v.aR = -(hi ? 1.42 : .95) * inn; dz.l = -.6 * inn; dz.r = .6 * inn; v.b = .04 + .1 * k; v.h = (two ? -.2 : .16) * k; v.hz = .2 * k; v.love = k; }
       if (pair === 'ma') { dz.l = -.45 * inn; dz.r = .45 * inn; if (two) { v.aL = v.aR = -.25; dz.l = dz.r = 0; v.b = .02; hy = .95 * k; v.hz = -.08 * k; v.love = k * .9; } else { v.aL = v.aR = -.95 * inn; v.b = .04 + .19 * k; v.h = (J.male ? .14 : -.16) * k; v.love = k; } }
     }
-    if (bedPair) { v.lL = -.35; v.lR = -.2; v.sL = .7; v.sR = .5; v.h = as === 'om' ? .06 : v.h * .5; }
+    if (bedPair) { v.lL = v.lR = -.05; v.sL = v.sR = .08; v.h = as === 'om' ? .06 : v.h * .5; }
     const free = as === 'giver' || as === 'recv' || !!DUO[pair]; if (J.toy) J.toy.visible = !free;
     if (J.holding && !free && !(c.emote === 'wave' || c.emote === 'yawn')) { v.aL = v.aR = -.75; v.fL = v.fR = -1.15; v.zL = v.zR = -.12; }
     const q = ease ? 1 : 1 - Math.exp(-dt * 13), L = (o, a, x) => o.rotation[a] += (x - o.rotation[a]) * q;
