@@ -14,7 +14,8 @@ function load(d) {
   S.rain = !!d.rain; S.lamp = d.lamp !== false; S.night = d.night !== false; S.tv = d.tv !== false; if (CHANNELS[d.ch]) S.ch = +d.ch; if (d.tvS >= 0 && d.tvS <= 100) S.tvS = +d.tvS; S.snore = d.snore !== false; for (const k of ['lampC', 'nightC']) if (okC(d[k])) S[k] = d[k]; for (const k of ['lampB', 'nightB']) if (d[k] >= 5 && d[k] <= 100) S[k] = +d[k]; if (d.mz) { if (d.mz.role === 'give') S.mz.role = 'give'; if (STY.some(q => q[0] === d.mz.style)) S.mz.style = d.mz.style; if (d.mz.sex === 'f' || d.mz.sex === 'm') S.mz.sex = d.mz.sex; } for (const k of ['wall', 'blanket']) if (okC(d[k])) S[k] = d[k];
   if (Math.abs(d.x) < 3.6 && d.z > -.4 && d.z < 3.2) { S.x = d.x; S.z = d.z; } S.in = !!d.in && !!S.sex;
 }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, in: false })); } catch {} };
+let mine = null, onSave = () => {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, ...(mine || {}), in: false })); } catch {} onSave(); };
 try { load(JSON.parse(localStorage.getItem(KEY))); } catch {}
 
 let ren;
@@ -37,7 +38,7 @@ function start() {
     if (x === S.sex) return; S.mz.sex = x === 'm' ? 'f' : 'm'; if (S.sex) S.looks[S.sex] = { hair: S.hair, outfit: S.outfit, acc: S.acc };
     Object.assign(S, S.looks[x] || { hair: x === 'm' ? 'short' : 'long', outfit: x === 'm' ? 'tee' : 'silk', acc: S.acc.filter(a => forSex(ACCS, x).some(q => q.id === a)) }); S.sex = x; dress(); save();
   }
-  function setBlanket() { if (blanket) { bedG.remove(blanket); blanket.geometry.dispose(); } let sp = bed.theme.blanket; if (S.blanket) sp = sp[0] === 'peacock' ? ['flower', S.blanket, '#fffaf4'] : [sp[0], S.blanket, S.blanket === '#f3efe9' ? '#c2255c' : pale(S.blanket)]; blanket = makeBlanket(bed, sp, mode === 'sleep'); bedG.add(blanket); }
+  function setBlanket() { if (blanket) { bedG.remove(blanket); blanket.geometry.dispose(); } let sp = bed.theme.blanket; if (S.blanket) sp = sp[0] === 'peacock' ? ['flower', S.blanket, '#fffaf4'] : [sp[0], S.blanket, S.blanket === '#f3efe9' ? '#c2255c' : pale(S.blanket)]; blanket = makeBlanket(bed, sp, sleepers()); bedG.add(blanket); }
   function setBed() { if (bedG) kill(bedG); bed = BEDS.find(b => b.id === S.bed); bedG = grp(scene, 0, 0, BZ); bed.make(bedG); setBlanket(); paint(); }
   function paint() { const w = S.wall || bed.theme.wall; R.wallM.color.set(w); R.lowM.color.set(mix(w, '#ffffff', .5)); R.floorM.color.set(bed.theme.floor); R.rugM.color.set(bed.theme.rug); }
   const cur = { bg: new T.Color(), sun: new T.Color(), hemi: new T.Color(), g: new T.Color(), a: 0, b: 0, l: 0, k: 0, n: 0 }, tc = new T.Color(), tl = new T.Color(); let first = true;
@@ -52,47 +53,49 @@ function start() {
     R.lamps.forEach(([l, m]) => { l.intensity = cur.l * 1.5; l.color.set(S.lampC); m.emissive.set(S.lampC); m.emissiveIntensity = cur.l * .75; }); R.bulbM.emissive.set(S.lampC); R.bulbM.emissiveIntensity = cur.k;
   }
   const drawView = t => paintView(R, S.time, S.rain, t || 0);
-  function clock() { $('clk').textContent = `${{ day: '7:30 sáng', dusk: '17:45 chiều', night: '22:15 đêm' }[S.time]}, ${S.rain ? 'mưa' : 'trời quang'}`; $('who').textContent = 'Phòng của ' + (S.name || 'Người ngủ nướng'); $('tagn').textContent = S.name || 'Người ngủ nướng'; }
+  function clock() { $('clk').textContent = `${{ day: '7:30 sáng', dusk: '17:45 chiều', night: '22:15 đêm' }[S.time]}, ${S.rain ? 'mưa' : 'trời quang'}`; $('who').textContent = 'Phòng của ' + (NET.on && !NET.host && others.get('h')?.name || S.name || 'Người ngủ nướng'); $('tagn').textContent = S.name || 'Người ngủ nướng'; }
 
   // Tư thế
-  const SEATS = { tv: { x: 2.3, z: 1.72, y: .5, r: 2.95 }, window: { x: -3.55, z: -.1, y: .5, r: Math.PI / 2 }, bean: { x: 2.3, z: 1.72, y: .5, r: -2.3 + Math.PI * .5 } };
-  let seat = null, mate = null, mT = 0, mN = 0;
+  const WS = z => ({ x: -3.55, z, y: .5, r: Math.PI / 2, ox: -3.05, oz: z }), BN = r => ({ x: 2.3, z: 1.72, y: .5, r, ox: 1.55, oz: 1.3 });
+  const SEATS = { window: [WS(-.1), WS(.62), WS(-.82)], bean: [BN(-.73)], tv: [BN(2.95), { x: 3.13, z: .42, y: .5, r: 3.12, ox: 2.62, oz: .42 }, ...POUF.map(([x, z], i) => ({ x, z, y: .4, r: Math.atan2(TVP.x - x, -RZ - z), ox: x, oz: z + .1 }))] };
+  let bx = 0, seat = null, mate = null, mT = 0, mN = 0;
   function spot(r, down) { r.rotation.set(0, MS.r, 0); const k = down ? 0 : -.37; r.position.set(MS.x + Math.sin(MS.r) * k, down ? .5 - .77 : 0, MS.z + Math.cos(MS.r) * k); }
   function place() {
     const r = me.root; r.rotation.set(0, face, 0); r.position.set(pos.x, 0, pos.z);
-    if (mode === 'sleep') { r.rotation.set(-Math.PI / 2, 0, 0); r.position.set(0, bed.h + .13, BZ + .84); }
-    if (mode === 'lie') { r.rotation.set(-Math.PI / 2, 0, 0); r.position.set(0, bed.h + .15, BZ + .86); }
+    if (mode === 'sleep') { r.rotation.set(-Math.PI / 2, 0, 0); r.position.set(bx, bed.h + .13, BZ + .84); }
+    if (mode === 'lie') { r.rotation.set(-Math.PI / 2, 0, 0); r.position.set(bx, bed.h + .15, BZ + .86); }
     if (mode === 'massage') { spot(r, S.mz.role === 'get'); if (mate) spot(mate.root, S.mz.role !== 'get'); }
     if (mode === 'sit') { r.position.set(seat.x, seat.y - .77, seat.z); r.rotation.y = seat.r; }
   }
-  function pose(t, dt, J = me, as = mode === 'massage' ? (S.mz.role === 'get' ? 'recv' : 'giver') : mode) {
+  const CX = {}, ctx = () => Object.assign(CX, { moving, run: keys.run, emote, emoteT, face, style: S.mz.style });
+  function pose(t, dt, J = me, as = mode === 'massage' ? (S.mz.role === 'get' ? 'recv' : 'giver') : mode, c = CX) {
     const v = { b: 0, bz: 0, h: 0, hz: 0, aL: 0, aR: 0, zL: .1, zR: .1, fL: -.12, fR: -.12, lL: 0, lR: 0, sL: 0, sR: 0, y: 0, tw: 0 }, br = Math.sin(t * 1.8);
     if (as === 'walk') {
-      if (moving > .05) { const f = keys.run ? 11 : 8, s = Math.sin(t * f), a = (keys.run ? .75 : .5) * moving * (J.long ? .55 : 1); v.lL = -s * a; v.lR = s * a; v.sL = Math.max(0, Math.sin(t * f - 1.9)) * a * 1.5; v.sR = Math.max(0, -Math.sin(t * f - 1.9)) * a * 1.5; v.aL = s * a * .9; v.aR = -s * a * .9; v.fL = v.fR = -.3 - a * .5; v.y = Math.abs(Math.cos(t * f)) * .022; v.b = .04 * a; }
+      if (c.moving > .05) { const f = c.run ? 11 : 8, s = Math.sin(t * f), a = (c.run ? .75 : .5) * c.moving * (J.long ? .55 : 1); v.lL = -s * a; v.lR = s * a; v.sL = Math.max(0, Math.sin(t * f - 1.9)) * a * 1.5; v.sR = Math.max(0, -Math.sin(t * f - 1.9)) * a * 1.5; v.aL = s * a * .9; v.aR = -s * a * .9; v.fL = v.fR = -.3 - a * .5; v.y = Math.abs(Math.cos(t * f)) * .022; v.b = .04 * a; }
       else { v.aL = br * .02; v.aR = -br * .02; v.hz = Math.sin(t * .6) * .04; v.b = br * .008; v.tw = Math.sin(t * .4) * .05; }
-      if (emote) { const e = t - emoteT; if (e > (emote === 'dance' ? 7 : emote === 'spin' ? 2.2 : 2.6)) emote = null;
-        if (emote === 'wave') { v.aR = -.35; v.zR = 2.35; v.fR = -.1; J.fR.rotation.z = Math.sin(t * 11) * .45; v.hz = .1; }
-        if (emote === 'yawn') { const k = Math.sin(Math.min(1, e / 2.6) * Math.PI); v.aL = v.aR = -.3 * k; v.zL = v.zR = .1 + 2.5 * k; v.fL = v.fR = -.6 * k; v.h = -.28 * k; v.b = -.1 * k; v.yawn = k; }
-        if (emote === 'dance') { const s = Math.sin(t * 7); v.y = Math.abs(s) * .05; v.tw = s * .4; v.bz = Math.sin(t * 3.5) * .1; v.aL = -1.4 + s * .5; v.aR = -1.4 - s * .5; v.fL = v.fR = -1.2; v.zL = v.zR = .5; v.lL = -Math.max(0, s) * .5; v.sL = Math.max(0, s) * .8; v.lR = -Math.max(0, -s) * .5; v.sR = Math.max(0, -s) * .8; }
-        if (emote === 'spin') { me.root.rotation.y = face + TAU * (1 - (1 - Math.min(1, e / 2)) ** 2); v.zL = v.zR = .7; } }
+      if (c.emote) { const e = t - c.emoteT; if (e > (c.emote === 'dance' ? 7 : c.emote === 'spin' ? 2.2 : 2.6)) c.emote = null;
+        if (c.emote === 'wave') { v.aR = -.35; v.zR = 2.35; v.fR = -.1; J.fR.rotation.z = Math.sin(t * 11) * .45; v.hz = .1; }
+        if (c.emote === 'yawn') { const k = Math.sin(Math.min(1, e / 2.6) * Math.PI); v.aL = v.aR = -.3 * k; v.zL = v.zR = .1 + 2.5 * k; v.fL = v.fR = -.6 * k; v.h = -.28 * k; v.b = -.1 * k; v.yawn = k; }
+        if (c.emote === 'dance') { const s = Math.sin(t * 7); v.y = Math.abs(s) * .05; v.tw = s * .4; v.bz = Math.sin(t * 3.5) * .1; v.aL = -1.4 + s * .5; v.aR = -1.4 - s * .5; v.fL = v.fR = -1.2; v.zL = v.zR = .5; v.lL = -Math.max(0, s) * .5; v.sL = Math.max(0, s) * .8; v.lR = -Math.max(0, -s) * .5; v.sR = Math.max(0, -s) * .8; }
+        if (c.emote === 'spin') { J.root.rotation.y = c.face + TAU * (1 - (1 - Math.min(1, e / 2)) ** 2); v.zL = v.zR = .7; } }
     }
     if (as === 'sit') { v.lL = v.lR = -1.5; v.sL = 1.4 + br * .04; v.sR = 1.3; v.aL = v.aR = -.55; v.fL = v.fR = -.55; v.zL = v.zR = .06; v.hz = Math.sin(t * .5) * .07; }
     if (as === 'sleep') { v.zL = v.zR = .12; v.b = br * .006; v.hz = .22; v.aL = v.aR = -.1; }
     if (as === 'lie') { v.lL = -.62; v.sL = 1.15; v.zL = .42; v.aR = -.12; v.zR = .1; v.fR = -1.35; v.b = br * .008; v.hz = Math.sin(t * .4) * .16; }
-    if (as === 'recv') { const st = S.mz.style, k = Math.sin(t * (st === 'lung' ? 11 : 4.4)); v.lL = v.lR = -1.5; v.sL = 1.42; v.sR = 1.34; v.aL = v.aR = -.5; v.fL = v.fR = -.6; v.zL = v.zR = .05; v.h = .13 + (st === 'lung' ? k * .03 : 0); v.hz = st === 'dau' ? k * .09 : Math.sin(t * 1.1) * .07; v.b = st === 'lung' ? .1 + k * .02 : k * .012; }
-    if (as === 'giver') { const st = S.mz.style, k = Math.sin(t * 4.4), q = Math.sin(t * 11);
+    if (as === 'recv') { const st = c.style, k = Math.sin(t * (st === 'lung' ? 11 : 4.4)); v.lL = v.lR = -1.5; v.sL = 1.42; v.sR = 1.34; v.aL = v.aR = -.5; v.fL = v.fR = -.6; v.zL = v.zR = .05; v.h = .13 + (st === 'lung' ? k * .03 : 0); v.hz = st === 'dau' ? k * .09 : Math.sin(t * 1.1) * .07; v.b = st === 'lung' ? .1 + k * .02 : k * .012; }
+    if (as === 'giver') { const st = c.style, k = Math.sin(t * 4.4), q = Math.sin(t * 11);
       if (st === 'vai') { v.aL = -.46 - k * .05; v.aR = -.46 + k * .05; v.fL = -.98 + k * .13; v.fR = -.98 - k * .13; v.zL = v.zR = -.12; v.b = .03 + k * .015; v.h = .22; }
       if (st === 'lung') { v.aL = -.2 + q * .16; v.aR = -.2 - q * .16; v.fL = -.85 - q * .26; v.fR = -.85 + q * .26; v.zL = v.zR = -.1; v.b = .05; v.h = .28; }
       if (st === 'dau') { v.aL = v.aR = -.62; v.fL = -1.72 + k * .09; v.fR = -1.72 - k * .09; v.zL = -.13 + Math.cos(t * 4.4) * .05; v.zR = -.13 - Math.cos(t * 4.4) * .05; v.h = .2; }
       v.lR = -.08; v.sR = .1; }
     const free = as === 'giver' || as === 'recv'; if (J.toy) J.toy.visible = !free;
-    if (J.holding && !free && !(emote === 'wave' || emote === 'yawn')) { v.aL = v.aR = -.75; v.fL = v.fR = -1.15; v.zL = v.zR = -.12; }
+    if (J.holding && !free && !(c.emote === 'wave' || c.emote === 'yawn')) { v.aL = v.aR = -.75; v.fL = v.fR = -1.15; v.zL = v.zR = -.12; }
     const q = ease ? 1 : 1 - Math.exp(-dt * 13), L = (o, a, x) => o.rotation[a] += (x - o.rotation[a]) * q;
-    L(J.body, 'x', v.b); L(J.body, 'z', v.bz); L(J.body, 'y', v.tw); L(J.head, 'x', v.h); L(J.head, 'z', v.hz); L(J.aL, 'x', v.aL); L(J.aR, 'x', v.aR); L(J.aL, 'z', v.zL); L(J.aR, 'z', -v.zR); L(J.fL, 'x', v.fL); L(J.fR, 'x', v.fR); if (emote !== 'wave') L(J.fR, 'z', as === 'lie' ? .5 : 0); if (free) L(J.fL, 'z', 0); if (J.holding && !free) { L(J.fL, 'z', -.45); L(J.fR, 'z', .45); } L(J.lL, 'x', v.lL); L(J.lR, 'x', v.lR); L(J.sL, 'x', v.sL); L(J.sR, 'x', v.sR);
+    L(J.body, 'x', v.b); L(J.body, 'z', v.bz); L(J.body, 'y', v.tw); L(J.head, 'x', v.h); L(J.head, 'z', v.hz); L(J.aL, 'x', v.aL); L(J.aR, 'x', v.aR); L(J.aL, 'z', v.zL); L(J.aR, 'z', -v.zR); L(J.fL, 'x', v.fL); L(J.fR, 'x', v.fR); if (c.emote !== 'wave') L(J.fR, 'z', as === 'lie' ? .5 : 0); if (free) L(J.fL, 'z', 0); if (J.holding && !free) { L(J.fL, 'z', -.45); L(J.fR, 'z', .45); } L(J.lL, 'x', v.lL); L(J.lR, 'x', v.lR); L(J.sL, 'x', v.sL); L(J.sR, 'x', v.sR);
     J.hips.position.y = .88 + v.y; const bl = as === 'sleep' || as === 'recv' || (t % 4.1) < .13 || v.yawn > .4; J.eyes.forEach(e => e.scale.y += ((bl ? .1 : 1) - e.scale.y) * .5); J.mouth.scale.set(v.yawn ? .8 : 1, v.yawn ? 1 + v.yawn * 1.6 : 1, 1);
-    if (J.skirt) { const sit = as === 'sit' || as === 'recv'; L(J.skirt, 'x', sit ? -1.25 : 0); J.skirt.scale.y = sit ? Math.min(1, .56 / J.skirtLen) : 1; J.skirt.scale.z = as === 'lie' ? .55 : sit ? .62 : 1 + (moving > .1 ? .16 : 0); J.skirt.scale.x = sit ? .86 : 1; J.skirt.visible = as !== 'sleep'; J.hemDiscs.forEach(d => d.visible = sit); }
-    if (J.apron) J.apron.rotation.x = as === 'sit' || as === 'recv' ? -1.2 : 0; if (J.cape) { J.cape.rotation.x = moving * .14 + Math.sin(t * 2) * .012; J.cape.visible = as === 'walk'; }
-    if (J.wings) { J.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (.25 + Math.sin(t * (moving > .1 ? 8 : 2)) * .15)); J.wings.forEach(w => w.visible = as !== 'sleep' && as !== 'lie' && as !== 'recv'); } if (J.tails) J.tails.forEach((g, i) => { g.rotation.x = Math.sin(t * 1.7 + i) * .13; g.visible = as === 'walk'; }); if (J.tail) { J.tail.rotation.z = Math.sin(t * (moving > .1 ? 8 : 2)) * .18; J.tail.visible = as === 'walk'; } if (J.up) J.up.visible = as !== 'sleep' && as !== 'lie'; if (J.toy && !free) J.toy.visible = !(emote === 'wave' || emote === 'yawn');
+    if (J.skirt) { const sit = as === 'sit' || as === 'recv'; L(J.skirt, 'x', sit ? -1.25 : 0); J.skirt.scale.y = sit ? Math.min(1, .56 / J.skirtLen) : 1; J.skirt.scale.z = as === 'lie' ? .55 : sit ? .62 : 1 + (c.moving > .1 ? .16 : 0); J.skirt.scale.x = sit ? .86 : 1; J.skirt.visible = as !== 'sleep'; J.hemDiscs.forEach(d => d.visible = sit); }
+    if (J.apron) J.apron.rotation.x = as === 'sit' || as === 'recv' ? -1.2 : 0; if (J.cape) { J.cape.rotation.x = c.moving * .14 + Math.sin(t * 2) * .012; J.cape.visible = as === 'walk'; }
+    if (J.wings) { J.wings.forEach((w, i) => w.rotation.y = (i ? -1 : 1) * (.25 + Math.sin(t * (c.moving > .1 ? 8 : 2)) * .15)); J.wings.forEach(w => w.visible = as !== 'sleep' && as !== 'lie' && as !== 'recv'); } if (J.tails) J.tails.forEach((g, i) => { g.rotation.x = Math.sin(t * 1.7 + i) * .13; g.visible = as === 'walk'; }); if (J.tail) { J.tail.rotation.z = Math.sin(t * (c.moving > .1 ? 8 : 2)) * .18; J.tail.visible = as === 'walk'; } if (J.up) J.up.visible = as !== 'sleep' && as !== 'lie'; if (J.toy && !free) J.toy.visible = !(c.emote === 'wave' || c.emote === 'yawn');
   }
 
   // Máy quay
@@ -113,7 +116,7 @@ function start() {
     const c = Math.cos(V.pit); cam.position.set(V.x + Math.sin(V.yaw) * c * V.dist, V.y + Math.sin(V.pit) * V.dist, V.z + Math.cos(V.yaw) * c * V.dist); cam.lookAt(V.x, V.y, V.z); cam.setViewOffset(W, H, V.off, V.offy, W, H);
     const P = cam.position; R.walls.back.visible = P.z > -RZ; R.walls.front.visible = P.z < RZ; R.walls.left.visible = P.x > -RX; R.walls.right.visible = P.x < RX;
   }
-  let dy = 0; const watching = () => mode === 'sit' && seat === SEATS.tv;
+  let dy = 0; const watching = () => mode === 'sit' && seat.k === 'tv';
   function size() { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
 
   // Va chạm và tương tác
@@ -127,30 +130,30 @@ function start() {
     { id: 'cat', at: () => [cat.g.position.x, cat.g.position.z, .85], n: () => 'Vuốt mèo Mướp', f: pet }];
   let hintK = '';
   function hints() {
-    let l = []; if (mode === 'sleep') l = [{ n: () => 'Thức dậy', f: wake }, { n: () => S.snore ? 'Tắt tiếng ngáy' : 'Bật tiếng ngáy', f: () => setSnore(!S.snore) }, NL]; else if (mode === 'lie') l = [{ n: () => 'Đi ngủ', f: sleep }, { n: () => 'Đứng dậy', f: rise }, NL]; else if (mode === 'massage' && !open) l = [{ n: () => 'Kết thúc', f: rise }, { n: () => 'Đổi người làm', f: () => massage(S.mz.role === 'get' ? 'give' : 'get') }, { n: () => 'Đổi kiểu: ' + STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][1].toLowerCase(), f: () => { S.mz.style = STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][0]; save(); } }]; else if (watching()) l = [{ n: () => 'Đứng lên', f: stand }, { n: () => 'Đổi kênh', f: () => channel(1) }, { n: () => S.tv ? 'Tắt TV' : 'Bật TV', f: () => tvOn(!S.tv) }]; else if (mode === 'sit') l = [{ n: () => 'Đứng lên', f: stand }]; else if (!open) l = ACT.map(a => { const [x, z, r] = a.at(); return { ...a, d: Math.hypot(pos.x - x, pos.z - z) / r }; }).filter(a => a.d < 1).sort((a, b) => a.d - b.d).slice(0, 3);
+    let l = []; if (mode === 'sleep') l = [{ n: () => 'Thức dậy', f: wake }, { n: () => S.snore ? 'Tắt tiếng ngáy' : 'Bật tiếng ngáy', f: () => setSnore(!S.snore) }, NL]; else if (mode === 'lie') l = [{ n: () => 'Đi ngủ', f: sleep }, { n: () => 'Đứng dậy', f: rise }, NL]; else if (mode === 'massage' && !open) l = [{ n: () => 'Kết thúc', f: rise }, { n: () => 'Đổi người làm', f: () => { if (!partner) return massage(S.mz.role === 'get' ? 'give' : 'get'); S.mz.role = S.mz.role === 'get' ? 'give' : 'get'; place(); ease = 1; tellMz('swap'); } }, { n: () => 'Đổi kiểu: ' + STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][1].toLowerCase(), f: () => { S.mz.style = STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][0]; save(); tellMz('sty'); } }]; else if (watching()) l = [{ n: () => 'Đứng lên', f: stand }, { n: () => 'Đổi kênh', f: () => channel(1) }, { n: () => S.tv ? 'Tắt TV' : 'Bật TV', f: () => tvOn(!S.tv) }]; else if (mode === 'sit') l = [{ n: () => 'Đứng lên', f: stand }]; else if (!open) l = ACT.map(a => { const [x, z, r] = a.at(); return { ...a, d: Math.hypot(pos.x - x, pos.z - z) / r }; }).filter(a => a.d < 1).sort((a, b) => a.d - b.d).slice(0, 3);
     near = l; const k = l.map(a => a.n()).join('|') + S.in; if (k === hintK) return; hintK = k; const h = $('hint'); h.textContent = ''; l.forEach((a, i) => { const b = document.createElement('button'); const kb = document.createElement('kbd'); kb.textContent = 'EFR'[i]; b.append(kb, a.n()); b.onclick = () => { a.f(); b.blur(); }; h.append(b); });
   }
   let sayT; function say(s, ms = 4200) { const e = $('say'); e.textContent = s; e.removeAttribute('data-off'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => e.setAttribute('data-off', ''), ms); }
   const hush = () => $('say').setAttribute('data-off', '');
-  function sleep() { if (mode === 'sleep') return; panel(null); if (mode === 'massage') clearMate(); audio(); snT = clk + 2; mode = 'sleep'; emote = null; preSleep = S.time; S.time = 'night'; world(false); setBlanket(); place(); ease = 1; cat.st = 'bed'; dreamN = Math.floor(Math.random() * 3); dreamT = clk + 3; say('Chúc ngủ ngon.', 2600); }
+  function sleep() { if (mode === 'sleep') return; if (mode !== 'lie' && !takeBed()) return; panel(null); endMz(); audio(); snT = clk + 2; mode = 'sleep'; emote = null; preSleep = S.time; if (!NET.on) S.time = 'night'; world(false); setBlanket(); place(); ease = 1; cat.st = 'bed'; dreamN = Math.floor(Math.random() * 3); dreamT = clk + 3; say('Chúc ngủ ngon.', 2600); }
   function clearMate() { if (mate) { kill(mate.root); mate = null; } }
-  function lie() { if (mode === 'lie') return; panel(null); clearMate(); if (mode === 'sleep') S.time = preSleep; hush(); mode = 'lie'; emote = null; setBlanket(); place(); ease = 1; }
+  function lie() { if (mode === 'lie') return; if (!takeBed()) return; panel(null); endMz(); if (mode === 'sleep' && !NET.on) S.time = preSleep; hush(); mode = 'lie'; emote = null; setBlanket(); place(); ease = 1; }
   function rise() {
-    if (mode === 'sit') return stand(); if (mode === 'sleep') return wake(); if (mode === 'lie') { mode = 'walk'; pos.set(0, 0, BZ + (bed.R ? 1.62 : 1.5)); face = 0; }
-    if (mode === 'massage') { clearMate(); mode = 'walk'; face = MS.r; pos.set(MS.x + Math.sin(MS.r) * .62, 0, MS.z + Math.cos(MS.r) * .62); say('Xong rồi, người nhẹ hẳn.', 2600); } place(); ease = 1;
+    if (mode === 'sit') return stand(); if (mode === 'sleep') return wake(); if (mode === 'lie') { mode = 'walk'; pos.set(bx, 0, BZ + (bed.R ? 1.62 : 1.5)); face = 0; }
+    if (mode === 'massage') { endMz(); mode = 'walk'; face = MS.r; pos.set(MS.x + Math.sin(MS.r) * .62, 0, MS.z + Math.cos(MS.r) * .62); say('Xong rồi, người nhẹ hẳn.', 2600); } place(); ease = 1;
   }
   const other2 = () => S.mz.sex || (S.sex === 'm' ? 'f' : 'm');
   function massage(role) {
-    if (role) S.mz.role = role; if (mode !== 'massage') { if (mode === 'sleep') wake(); if (mode === 'sit') stand(); mode = 'massage'; } panel(null); emote = null; clearMate(); const x = other2();
+    if (role) S.mz.role = role; if (NET.on && others.size) return askMz(); if (busyAt(MS.x, MS.z, .6)) return say('Góc massage đang có người.', 2200); if (mode !== 'massage') { if (mode === 'sleep') wake(); if (mode === 'sit') stand(); mode = 'massage'; } panel(null); emote = null; clearMate(); const x = other2();
     mate = buildPerson({ sex: x, skin: (S.skin + 1) % 3, hair: x === 'm' ? 'part' : 'bun', hairC: S.hairC === 0 ? 1 : 0, outfit: x === 'm' ? 'henley' : 'stripe', dye: {}, acc: [] }); scene.add(mate.root);
-    place(); ease = 1; pose(clk, .016, mate, S.mz.role === 'get' ? 'giver' : 'recv'); mT = clk + 2.5; mN = 0; save(); audio();
+    place(); ease = 1; ctx(); pose(clk, .016, mate, S.mz.role === 'get' ? 'giver' : 'recv'); mT = clk + 2.5; mN = 0; save(); audio();
   }
   const MSAY = { vai: ['Vai cứng như khúc gỗ, thả lỏng nào.', 'Đúng chỗ đó luôn!', 'Mấy tiếng ngồi máy tính tan biến.'], lung: ['Bụp bụp bụp, đều tay ghê.', 'Mạnh hơn chút nữa được không?', 'Lưng thẳng hẳn ra.'], dau: ['Dễ chịu quá, sắp ngủ gật rồi.', 'Bao nhiêu deadline bay hết.', 'Xoa thêm năm phút nữa nhé.'] };
   function setSnore(v) { S.snore = v; if (!v) hushSnore(); else { audio(); snT = clk + .3; } save(); }
   let snT = 0, dreamN = 0, dreamT = 0;
-  function wake() { hushSnore(); mode = 'walk'; S.time = 'day'; world(); pos.set(0, 0, BZ + (bed.R ? 1.62 : 1.5)); face = 0; setBlanket(); place(); ease = 1; cat.st = 'idle'; cat.g.position.set(.9, 0, .3); cat.t = 2; do_('yawn'); say('Trời sáng rồi. Vươn vai một cái nào.'); }
-  function sit(k) { panel(null); clearMate(); seat = SEATS[k]; mode = 'sit'; emote = null; face = seat.r; place(); ease = 1; }
-  function stand() { mode = 'walk'; pos.set(seat === SEATS.window ? -3.05 : 1.55, 0, seat === SEATS.window ? -.1 : 1.3); place(); ease = 1; }
+  function wake() { hushSnore(); mode = 'walk'; if (!NET.on) S.time = 'day'; world(); pos.set(bx, 0, BZ + (bed.R ? 1.62 : 1.5)); face = 0; setBlanket(); place(); ease = 1; cat.st = 'idle'; cat.g.position.set(.9, 0, .3); cat.t = 2; do_('yawn'); say(NET.on ? 'Dậy rồi. Vươn vai một cái nào.' : 'Trời sáng rồi. Vươn vai một cái nào.'); }
+  function sit(k) { const q = SEATS[k].find(c => !busyAt(c.x, c.z)); if (!q) return say('Chỗ này có người ngồi rồi.', 2200); panel(null); if (mode === 'sleep') wake(); endMz(); seat = { ...q, k }; mode = 'sit'; emote = null; face = seat.r; setBlanket(); place(); ease = 1; }
+  function stand() { mode = 'walk'; pos.set(seat.ox, 0, seat.oz); place(); ease = 1; }
   function do_(e) { if (mode === 'sleep') return; if (mode !== 'walk') rise(); emote = e; emoteT = clk; }
   function pet() { cat.st = 'pet'; cat.t = 2.6; cat.g.rotation.y = Math.atan2(pos.x - cat.g.position.x, pos.z - cat.g.position.z); face = Math.atan2(cat.g.position.x - pos.x, cat.g.position.z - pos.z); for (let i = 0; i < 4; i++) setTimeout(() => fx('♥', cat.g.position, .55, '#ff8fab'), i * 330); purr(); }
   function callCat() { if (mode === 'sleep') return; cat.st = 'come'; say('Mướp ơi!', 1500); meow(); }
@@ -168,8 +171,8 @@ function start() {
   function purr() { if (!audio()) return; for (let i = 0; i < 44; i++) note(58, ac.currentTime + i * .05, .045, .2, 'triangle'); }
   let snG = null; const hushSnore = () => { if (snG && ac) { snG.gain.cancelScheduledValues(ac.currentTime); snG.gain.setTargetAtTime(0, ac.currentTime, .05); } snG = null; };
   // Một hơi ngáy: hít vào rung "khò", thở ra "phì"
-  function snore() {
-    if (!ac) return; const t = ac.currentTime + .03, m = S.sex === 'm', out = snG = ac.createGain(); out.gain.value = m ? .95 : .6; out.connect(master);
+  function snore(sx = S.sex, vol = 1) {
+    if (!ac) return; const t = ac.currentTime + .03, m = sx === 'm', out = ac.createGain(); if (vol === 1) snG = out; out.gain.value = (m ? .95 : .6) * vol; out.connect(master);
     const nz = ac.createBufferSource(); nz.buffer = noiseB; nz.loop = true; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.3; bp.frequency.setValueAtTime(m ? 210 : 330, t); bp.frequency.linearRampToValueAtTime(m ? 430 : 620, t + 1.25);
     const rat = ac.createGain(); rat.gain.value = .5; const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.type = 'sawtooth'; lfo.frequency.setValueAtTime(m ? 21 : 27, t); lfo.frequency.linearRampToValueAtTime(m ? 31 : 38, t + 1.2); lg.gain.value = .5; lfo.connect(lg); lg.connect(rat.gain);
     const hum = ac.createOscillator(), hg = ac.createGain(); hum.type = 'sawtooth'; hum.frequency.setValueAtTime(m ? 68 : 105, t); hum.frequency.linearRampToValueAtTime(m ? 92 : 140, t + 1.2); hg.gain.value = .22; hum.connect(hg); hg.connect(bp);
@@ -182,7 +185,7 @@ function start() {
   // Điều khiển
   const keys = {}, joy = { x: 0, y: 0 }; const MAP = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
   const typing = e => /INPUT|TEXTAREA/.test(e.target.tagName) && !(e.target.type === 'range' && !e.code.startsWith('Arrow'));
-  addEventListener('keydown', e => { if (!S.in || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const inPan = $('pan').contains(e.target) || $('dock').contains(e.target); if (MAP[e.code] && !(inPan && e.code.startsWith('Arrow'))) { keys[MAP[e.code]] = 1; if (mode !== 'walk' && mode !== 'sleep' && MAP[e.code] !== 'run') rise(); e.preventDefault(); return; } if (e.repeat) return; const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0) do_(EM[i][0]); if (e.code === 'KeyE' && near?.[0]) near[0].f(); if (e.code === 'KeyF' && near?.[1]) near[1].f(); if (e.code === 'KeyR' && near?.[2]) near[2].f(); if (e.code === 'KeyC') callCat(); if (e.code === 'KeyM') toggleMusic(); if (e.code === 'KeyH') hide(); if (e.code === 'Escape') hidden ? hide() : panel(null); });
+  addEventListener('keydown', e => { if (!S.in || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const inPan = $('pan').contains(e.target) || $('dock').contains(e.target); if (MAP[e.code] && !(inPan && e.code.startsWith('Arrow'))) { keys[MAP[e.code]] = 1; if (mode !== 'walk' && mode !== 'sleep' && MAP[e.code] !== 'run') rise(); e.preventDefault(); return; } if (e.repeat) return; const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0) do_(EM[i][0]); if (e.code === 'KeyE' && near?.[0]) near[0].f(); if (e.code === 'KeyF' && near?.[1]) near[1].f(); if (e.code === 'KeyR' && near?.[2]) near[2].f(); if (e.code === 'Enter' && NET.on && e.target === cv) { chatOpen(true); e.preventDefault(); return; } if (e.code === 'KeyC') callCat(); if (e.code === 'KeyM') toggleMusic(); if (e.code === 'KeyH') hide(); if (e.code === 'Escape') hidden ? hide() : panel(null); });
   addEventListener('keyup', e => { if (MAP[e.code]) keys[MAP[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   let drag = false; const pts = new Map(); let pinch = 0; const cv = $('cv');
   cv.addEventListener('pointerdown', e => { if (hidden) { hide(); return; } pts.set(e.pointerId, [e.clientX, e.clientY]); try { cv.setPointerCapture(e.pointerId); } catch {} drag = true; pinch = 0; });
@@ -203,7 +206,7 @@ function start() {
   const TABS = [['bed', 'Giường', 'M3 19v-7h18v7M3 16h18M5 12V7h14v5M8 12v-2h8v2'], ['sleep', 'Đồ ngủ', 'M8 4 3 8l2 4 2-1v9h10v-9l2 1 2-4-5-4c-1 3-7 3-8 0zM12 11v.1M12 15v.1'], ['cos', 'Cosplay', 'M3 18h18M6 18l4-13 5 2 3 11M8 13h8'], ['acc', 'Phụ kiện', 'M10 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM22 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM10 13c1-1.500 3-1.500 4 0'], ['rest', 'Nghỉ', 'M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10zM15 4h4l-4 5h4'], ['room', 'Phòng', 'M4 11 12 4l8 7v9H4zM10 20v-6h4v6'], ['me', 'Tôi', 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c1-9 15-9 16 0']];
   $('dock').innerHTML = TABS.map(([id, n, d]) => `<button id="t-${id}" aria-expanded="false" aria-controls="pan"><svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</button>`).join('');
   TABS.forEach(([id]) => $('t-' + id).onclick = () => panel(open === id ? null : id));
-  function panel(id) { if (id && mode === 'sleep') wake(); if (id && id !== 'bed' && id !== 'room' && id !== 'rest' && mode !== 'walk') rise(); open = id; dy = 0; queue = []; $('pan').hidden = !id; if (!drag) emote = emote === 'yawn' ? emote : null; TABS.forEach(([k]) => $('t-' + k).setAttribute('aria-expanded', k === id)); if (id) { hush(); fillPanel(); $('pbody').scrollTop = 0; } }
+  function panel(id) { if (id && id !== 'net' && mode === 'sleep') wake(); if (id && id !== 'bed' && id !== 'room' && id !== 'rest' && id !== 'net' && mode !== 'walk') rise(); open = id; dy = 0; queue = []; $('pan').hidden = !id; if (!drag) emote = emote === 'yawn' ? emote : null; TABS.forEach(([k]) => $('t-' + k).setAttribute('aria-expanded', k === id)); if (id) { hush(); fillPanel(); $('pbody').scrollTop = 0; } }
   const el = (t, p, o = {}) => { const e = document.createElement(t); Object.assign(e, o); p.append(e); return e; };
   const seg = (p, h, l, val, f) => { if (h) el('h3', p, { textContent: h }); const g = el('div', p, { className: 'seg' }); l.forEach(([v, n]) => { const b = el('button', g, { textContent: n }); b.setAttribute('aria-pressed', v === val()); b.onclick = () => { f(v); [...g.children].forEach((c, i) => c.setAttribute('aria-pressed', l[i][0] === val())); }; }); };
   const sws = (p, h, l, val, f, names) => { if (h) el('h3', p, { textContent: h }); const g = el('div', p, { className: 'sws' }); l.forEach((c, i) => { const b = el('button', g, { className: 'sw' }); el('i', b).style.background = c || 'linear-gradient(135deg,#fff 46%,#b81f55 46% 54%,#fff 54%)'; b.setAttribute('aria-label', c ? `${h || 'Màu'} ${i + 1}` : 'Theo giường'); b.title = c ? '' : 'Theo giường'; b.setAttribute('aria-pressed', val() === i || val() === c); b.onclick = () => { f(c, i); [...g.children].forEach((q, k) => q.setAttribute('aria-pressed', val() === k || val() === l[k])); }; }); };
@@ -223,24 +226,112 @@ function start() {
   function body(p) { if (p.id !== 'me0') seg(p, 'Nhân vật', [['f', 'Nữ'], ['m', 'Nam']], () => S.sex, v => { setSex(v); fillPanel(); }); sws(p, 'Màu da', SKINS, () => S.skin, (c, i) => { S.skin = i; dress(); save(); }); seg(p, 'Kiểu tóc', HAIRS[S.sex], () => S.hair, v => { S.hair = v; dress(); save(); }); sws(p, 'Màu tóc', HAIRC, () => S.hairC, (c, i) => { S.hairC = i; dress(); save(); }); }
   function pickO(id) { S.outfit = id; dress(); save(); do_('spin'); }
   function fillPanel() {
-    const p = $('pbody'); p.textContent = ''; queue = []; $('pt').textContent = TABS.find(t => t[0] === open)[1]; $('pr').hidden = open === 'me' || open === 'rest';
+    const p = $('pbody'); p.textContent = ''; queue = []; $('pt').textContent = open === 'net' ? 'Chơi chung' : TABS.find(t => t[0] === open)[1]; $('pr').hidden = open === 'net' || open === 'me' || open === 'rest';
     if (open === 'bed') { cards(p, 'bed', BEDS, i => S.bed === i, i => { S.bed = i; S.wall = S.blanket = ''; setBed(); save(); }); sws(p, 'Màu chăn', ['', ...DYES], () => S.blanket, c => { S.blanket = c; setBlanket(); save(); }); el('p', p, { textContent: 'Đổi giường thì tường, sàn và chăn đổi theo. Kéo chuột trong phòng để xoay xem.' }); }
     if (open === 'sleep' || open === 'cos') { const l = forSex(open === 'sleep' ? SLEEP : COS, S.sex), dy0 = el('div', p); const dyes = () => { dy0.textContent = ''; const o = l.find(q => q.id === S.outfit); if (!o) return; const c0 = colOf(o, S.sex), dk = dyeKey(o, S.sex), cs = DYES.includes(c0) ? DYES : [c0, ...DYES]; sws(dy0, 'Màu ' + nameOf(o, S.sex).toLowerCase(), cs, () => S.dye[dk] || c0, c => { S.dye[dk] = c; dress(); save(); const i = l.indexOf(o); askShot(open, o.id, g.children[i].firstChild); }); dy0.style.marginBottom = '14px'; }; const g = cards(p, open, l, i => S.outfit === i, i => { pickO(i); dyes(); }); dyes(); }
     if (open === 'acc') { cards(p, 'acc', forSex(ACCS, S.sex), i => S.acc.includes(i), i => { const a = ACCS.find(q => q.id === i); S.acc = S.acc.includes(i) ? S.acc.filter(q => q !== i) : [...S.acc.filter(q => ACCS.find(w => w.id === q).slot !== a.slot), i]; dress(); save(); }); el('p', p, { textContent: 'Đồ đội đầu tạm cất đi khi bộ đồ đã có mũ. Bấm lần nữa để tháo.' }); }
     if (open === 'room') { tvUI(p); seg(p, 'Thời gian', Object.entries(TIMES).map(([k, v]) => [k, v.n]), () => S.time, v => { S.time = v; drawView(clk); clock(); save(); }); seg(p, 'Ngoài cửa sổ', [[false, 'Trời quang'], [true, 'Mưa']], () => S.rain, v => { S.rain = v; drawView(clk); clock(); if (v) audio(); wet(); save(); }); lights(p); sws(p, 'Màu tường', ['', '#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0', '#3f6f86', '#f3e6dc'], () => S.wall, c => { S.wall = c; paint(); save(); }); el('h3', p, { textContent: 'Tư thế' }); const g = el('div', p, { className: 'seg' }); EM.forEach(([k, n]) => el('button', g, { textContent: n }).onclick = () => do_(k)); }
+    if (open === 'net') netUI(p);
     if (open === 'rest') {
       if (!S.mz.sex) S.mz.sex = other2(); const go = el('div', p, { className: 'acts' }); el('button', go, { className: 'big', textContent: 'Nằm xuống giường' }).onclick = lie; el('button', go, { className: 'big', textContent: 'Đi ngủ' }).onclick = sleep;
       seg(p, 'Tiếng ngáy khi ngủ', [[true, 'Khò khò'], [false, 'Ngủ êm']], () => S.snore, setSnore);
-      seg(p, 'Massage: ai làm?', [['get', 'Mình được massage'], ['give', 'Mình massage']], () => S.mz.role, v => { S.mz.role = v; save(); }); seg(p, 'Người kia là', [['f', 'Nữ'], ['m', 'Nam']], () => S.mz.sex, v => { S.mz.sex = v; save(); }); seg(p, 'Kiểu massage', STY, () => S.mz.style, v => { S.mz.style = v; save(); });
+      seg(p, 'Massage: ai làm?', [['get', 'Mình được massage'], ['give', 'Mình massage']], () => S.mz.role, v => { S.mz.role = v; save(); }); if (NET.on && others.size) seg(p, 'Với ai', [...others].map(([id, o]) => [id, o.name]), () => mzTo(), v => { mzWho = v; }); else seg(p, 'Người kia là', [['f', 'Nữ'], ['m', 'Nam']], () => S.mz.sex, v => { S.mz.sex = v; save(); }); seg(p, 'Kiểu massage', STY, () => S.mz.style, v => { S.mz.style = v; save(); });
       const g2 = el('div', p, { className: 'acts' }); el('button', g2, { className: 'big', textContent: 'Bắt đầu massage' }).onclick = () => massage();
       lights(p);
     }
     if (open === 'me') body(p);
   }
-  $('px').onclick = () => { const o = open; panel(null); $('t-' + o).focus(); };
+  $('px').onclick = () => { const o = open; panel(null); ($('t-' + o) || $('bNet')).focus(); };
   const pick = a => a[Math.floor(Math.random() * a.length)], other = (a, c) => pick(a.filter(x => x.id !== c)).id;
   $('pr').onclick = () => { if (open === 'bed') { S.bed = other(BEDS, S.bed); S.wall = S.blanket = ''; setBed(); } if (open === 'sleep' || open === 'cos') { const id = other(forSex(open === 'cos' ? COS : SLEEP, S.sex), S.outfit); S.dye[(S.sex === 'm' ? 'm:' : '') + id] = pick(DYES); pickO(id); } if (open === 'acc') { const t = {}; forSex(ACCS, S.sex).forEach(a => { if (Math.random() < .5) t[a.slot] = a.id; }); S.acc = Object.values(t); dress(); } if (open === 'room') { S.time = pick(Object.keys(TIMES)); S.rain = Math.random() < .4; S.wall = pick(['#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0']); paint(); drawView(clk); clock(); if (S.rain) audio(); wet(); } save(); fillPanel(); };
   $('bMus').onclick = toggleMusic; $('bCat').onclick = callCat; $('bHide').onclick = hide; $('bHelp').onclick = () => say(matchMedia('(pointer:coarse)').matches ? 'Kéo cần tròn để đi, vuốt trên phòng để xoay, chụm hai ngón để phóng. Lại gần đồ vật sẽ hiện nút.' : 'WASD hoặc phím mũi tên để đi, Shift để chạy, kéo chuột để xoay, lăn để phóng. E, F, R để dùng đồ vật, 1 đến 4 để tạo dáng, C gọi mèo, H ẩn giao diện.', 9000);
+
+  // Chơi chung
+  const others = new Map(), WK = ['bed', 'wall', 'blanket', 'time', 'rain', 'lamp', 'lampC', 'lampB', 'night', 'nightC', 'nightB', 'tv', 'ch']; let partner = '', mzWho = '', asking = null, lastW = '', lastP = '', lastS = '', stT = 0, stA = 0, emN = 0, emWas = null, applying = false, unread = 0;
+  const nameNow = () => S.name || 'Người ngủ nướng', profile = () => { const o = [...SLEEP, ...COS].find(q => q.id === S.outfit); return { name: nameNow(), sex: S.sex, skin: S.skin, hair: S.hair, hairC: S.hairC, outfit: S.outfit, acc: S.acc, dye: o && S.dye[dyeKey(o, S.sex)] || '' }; };
+  const worldNow = () => Object.fromEntries(WK.map(k => [k, S[k]]));
+  function okP(d) { if (!d || typeof d !== 'object' || (d.sex !== 'f' && d.sex !== 'm')) return null; const x = d.sex, o = forSex([...SLEEP, ...COS], x).find(q => q.id === d.outfit); if (!o) return null; const n = typeof d.name === 'string' ? d.name.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 16) : ''; return { name: n || 'Người ngủ nướng', sex: x, skin: SKINS[d.skin] ? +d.skin : 1, hair: HAIRS[x].some(h => h[0] === d.hair) ? d.hair : HAIRS[x][0][0], hairC: HAIRC[d.hairC] ? +d.hairC : 0, outfit: o.id, acc: Array.isArray(d.acc) ? forSex(ACCS, x).map(a => a.id).filter(a => d.acc.includes(a)) : [], dye: okC(d.dye) ? { [dyeKey(o, x)]: d.dye } : {} }; }
+  const num = (v, a, b) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null, STM = ['walk', 'sit', 'sleep', 'lie', 'recv', 'giver'], okSty = v => STY.some(q => q[0] === v);
+  function okMsg(m) {
+    if (m.t === 's') { const q = m.s; if (!q || typeof q !== 'object' || !STM.includes(q.m)) return null; const x = num(q.x, -4, 4), y = num(q.y, -1, 2), z = num(q.z, -3.5, 3.5), r = num(q.r, -99, 99), v = num(q.v, 0, 1); if ([x, y, z, r, v].includes(null)) return null; return { t: 's', s: { m: q.m, x, y, z, r, v, run: !!q.run, em: EM.some(e => e[0] === q.em) ? q.em : null, en: num(q.en, 0, 1e9) || 0, st: okSty(q.st) ? q.st : 'vai', sn: !!q.sn } }; }
+    if (m.t === 'p') { const p = okP(m.p); return p && { t: 'p', p: { ...p, dye: okC(m.p.dye) ? m.p.dye : '' } }; }
+    if (m.t === 'c') { const c = typeof m.m === 'string' ? m.m.replace(/\s+/g, ' ').trim().slice(0, 140) : ''; return c && { t: 'c', m: c }; }
+    if (m.t === 'w') { const w = okW(m.w); return w && { t: 'w', w }; }
+    if (m.t === 'mz' && ['ask', 'yes', 'no', 'end', 'swap', 'sty'].includes(m.a) && typeof m.to === 'string') return { t: 'mz', to: m.to, a: m.a, role: m.role === 'give' ? 'give' : 'get', style: okSty(m.style) ? m.style : 'vai' };
+    return null;
+  }
+  function okW(d) { if (!d || typeof d !== 'object') return null; const w = {}; if (BEDS.some(b => b.id === d.bed)) w.bed = d.bed; if (Object.hasOwn(TIMES, d.time)) w.time = d.time; for (const k of ['wall', 'blanket']) if (d[k] === '' || okC(d[k])) w[k] = d[k]; for (const k of ['lampC', 'nightC']) if (okC(d[k])) w[k] = d[k]; for (const k of ['rain', 'lamp', 'night', 'tv']) if (typeof d[k] === 'boolean') w[k] = d[k]; for (const k of ['lampB', 'nightB']) { const v = num(d[k], 5, 100); if (v !== null) w[k] = v; } if (Number.isInteger(d.ch) && CHANNELS[d.ch]) w.ch = d.ch; return w; }
+  function applyWorld(d) { const w = okW(d); if (!w) return; const old = worldNow(); Object.assign(S, w); lastW = JSON.stringify(worldNow()); if (old.ch !== S.ch) { dropVid(); osd = clk + 2.5; } if (old.bed !== S.bed) { setBed(); place(); } else if (old.blanket !== S.blanket) setBlanket(); paint(); drawView(clk); clock(); if (S.rain) audio(); wet(); vplay(); applying = true; save(); applying = false; if ((open === 'room' || open === 'rest') && document.activeElement?.type !== 'range') { const y = $('pbody').scrollTop; fillPanel(); $('pbody').scrollTop = y; } }
+  const busyAt = (x, z, r = .3) => [...others.values()].some(o => o.s && o.s.m !== 'walk' && Math.hypot(o.s.x - x, o.s.z - z) < r);
+  const inBed = () => [...others.values()].filter(o => o.s && (o.s.m === 'sleep' || o.s.m === 'lie')), sleepers = () => { const l = inBed().filter(o => o.s.m === 'sleep').map(o => o.s.x); if (mode === 'sleep') l.push(bx); return l; };
+  function takeBed() { if (mode === 'sleep' || mode === 'lie') return true; const l = inBed(); if (!NET.on || !others.size) { bx = 0; return true; } if (l.length > 1) { say('Giường đủ hai người rồi.', 2200); return false; } bx = l.length && l[0].s.x < 0 ? .38 : -.38; return true; }
+
+  // Massage giữa hai người thật: phải có người kia đồng ý
+  const mzTo = () => others.has(mzWho) ? mzWho : others.keys().next().value || '';
+  function tellMz(a) { if (partner) NET.send({ t: 'mz', to: partner, a, role: S.mz.role, style: S.mz.style }); }
+  function endMz(quiet) { if (partner) { if (!quiet) tellMz('end'); partner = ''; } clearMate(); }
+  function askMz() { const to = mzTo(), o = others.get(to); if (!o) return; if (busyAt(MS.x, MS.z, .6)) return say('Góc massage đang có người.', 2200); if (mode === 'massage') return; if (asking && clk - asking.t < 8) return say('Đợi người kia trả lời đã nhé.', 2200); asking = { to, t: clk }; NET.send({ t: 'mz', to, a: 'ask', role: S.mz.role, style: S.mz.style }); panel(null); say(`Đã hỏi ${o.name}. Đợi đồng ý nhé.`, 5000); }
+  function startMz(id, role, style) { panel(null); if (mode === 'sleep') wake(); else if (mode !== 'walk') rise(); clearMate(); partner = id; S.mz.role = role; S.mz.style = style; hush(); mode = 'massage'; emote = null; place(); ease = 1; mT = clk + 2.5; mN = 0; audio(); save(); }
+  let askT = 0; const askEnd = () => { clearTimeout(askT); $('ask').hidden = true; };
+  function onMz(id, m) {
+    const o = others.get(id); if (!o) return;
+    if (m.a === 'ask') { if (mode === 'massage' || !$('ask').hidden) return NET.send({ t: 'mz', to: id, a: 'no' }); const sty = STY.find(q => q[0] === m.style)[1].toLowerCase(); $('askm').textContent = m.role === 'give' ? `${o.name} muốn massage cho bạn (${sty}).` : `${o.name} nhờ bạn massage (${sty}).`; $('ask').hidden = false; const no = () => { askEnd(); NET.send({ t: 'mz', to: id, a: 'no' }); }; clearTimeout(askT); askT = setTimeout(no, 25000); $('askn').onclick = no; $('asky').onclick = () => { askEnd(); if (!others.has(id)) return; if (busyAt(MS.x, MS.z, .6)) { NET.send({ t: 'mz', to: id, a: 'no' }); return say('Góc massage đang có người.', 2200); } NET.send({ t: 'mz', to: id, a: 'yes', style: m.style }); startMz(id, m.role === 'give' ? 'get' : 'give', m.style); }; return; }
+    if (m.a === 'yes' && asking?.to === id && clk - asking.t < 40) { asking = null; return startMz(id, S.mz.role, m.style); } if (m.a === 'yes') return NET.send({ t: 'mz', to: id, a: 'end' });
+    if (m.a === 'no' && asking?.to === id) { asking = null; return say(`${o.name} chưa muốn massage lúc này.`, 3000); }
+    if (partner !== id) return; if (m.a === 'end') { partner = ''; rise(); } if (m.a === 'swap') { S.mz.role = m.role === 'get' ? 'give' : 'get'; place(); ease = 1; } if (m.a === 'sty') S.mz.style = m.style;
+  }
+
+  // Người chơi khác
+  function look(o) { if (o.J) kill(o.J.root); o.J = buildPerson(o.p); scene.add(o.J.root); if (o.s) o.snap = true; o.name = o.p.name; o.tag.firstChild.textContent = o.name; }
+  function joinO(id, p, st, quiet) { if (others.has(id)) leftO(id, true); const tag = document.createElement('div'); tag.className = 'ptag'; tag.append(document.createElement('b'), document.createElement('span')); $('hud').append(tag); const o = { p, tag, s: null, c: { moving: 0, face: 0 }, y: 0 }; others.set(id, o); look(o); if (st) stateO(o, st); if (!quiet) logc('', `${o.name} đã vào phòng`); netBar(); stA = 9; }
+  function leftO(id, quiet) { const o = others.get(id); if (!o) return; kill(o.J.root); o.tag.remove(); others.delete(id); if (asking?.to === id) asking = null; if (partner === id) { partner = ''; rise(); } if (!quiet) logc('', `${o.name} đã rời phòng`); setBlanket(); netBar(); }
+  function stateO(o, q) { const was = o.s; o.s = q; if (!was || was.m !== q.m) o.snap = true; if (!was || was.en !== q.en) { o.c.emote = q.em; o.c.emoteT = clk; } if (!q.em) o.c.emote = null; if ((was?.m === 'sleep') !== (q.m === 'sleep') || q.m === 'sleep' && was?.x !== q.x) setBlanket(); }
+  function bubble(tag, m) { const b = tag.lastChild; b.textContent = m; clearTimeout(b.tm); b.tm = setTimeout(() => b.textContent = '', 7000); }
+  function onNet(id, m) {
+    if (m.t === 'w') return applyWorld(m.w); const o = others.get(id); if (!o) return;
+    if (m.t === 's') stateO(o, m.s); if (m.t === 'p') { const p = okP(m.p); if (p) { o.p = p; look(o); netBar(); } } if (m.t === 'c') { logc(o.name, m.m); bubble(o.tag, m.m); } if (m.t === 'mz') onMz(id, m);
+  }
+  const wireP = p => ({ ...p, dye: Object.values(p.dye)[0] || '' });
+  const NET = makeNet({ okP, wire: wireP, ok: okMsg, on: onNet, profile, world: w => w === undefined ? worldNow() : (mine = worldNow(), applyWorld(w)), all: () => [{ id: 'h', p: profile(), s: stNow() }, ...[...others].map(([id, o]) => ({ id, p: wireP(o.p), s: o.s }))], join: (id, p, st) => joinO(id, p, st, !!st), left: leftO, end: k => { backHome(); say(k === 'kick' ? 'Chủ phòng đã mời bạn ra. Bạn đang ở phòng riêng.' : 'Phòng đã đóng vì chủ phòng thoát hoặc mất mạng. Bạn đang ở phòng riêng.', 7000); }, err: () => {} });
+  function stNow() { const q = me.root.position; return { m: mode === 'massage' ? (S.mz.role === 'get' ? 'recv' : 'giver') : mode, x: +q.x.toFixed(3), y: +q.y.toFixed(3), z: +q.z.toFixed(3), r: +(mode === 'walk' ? face : me.root.rotation.y).toFixed(3), v: +moving.toFixed(1), run: !!keys.run, em: emote, en: emN, st: S.mz.style, sn: S.snore }; }
+  onSave = () => { if (!NET.on || applying) return; const w = JSON.stringify(worldNow()); if (w !== lastW) { lastW = w; NET.send({ t: 'w', w: worldNow() }); } const p = JSON.stringify(profile()); if (p !== lastP) { lastP = p; NET.send({ t: 'p', p: profile() }); } };
+  function netStep(dt) {
+    if (emote !== emWas) { emWas = emote; if (emote) emN++; } R.poufs.forEach((g, i) => g.visible = mode === 'sit' && seat.x === POUF[i][0] || busyAt(...POUF[i], .1)); if (!NET.on) return;
+    stT += dt; stA += dt; if (stT > .09) { stT = 0; const q = stNow(), k = JSON.stringify(q); if (k !== lastS || stA > 1.5) { lastS = k; stA = 0; NET.send({ t: 's', s: q }); } }
+    for (const o of others.values()) {
+      const q = o.s, g = o.J.root; g.visible = !!q; if (!q) { o.tag.hidden = true; continue; } const c = o.c, bedM = q.m === 'sleep' || q.m === 'lie', k = o.snap ? 1 : 1 - Math.exp(-dt * 11); g.position.x += (q.x - g.position.x) * k; g.position.y += (q.y - g.position.y) * k; g.position.z += (q.z - g.position.z) * k; if (bedM) g.position.y = bed.h + .14; c.face += wrap(q.r - c.face) * k; g.rotation.set(bedM ? -Math.PI / 2 : 0, bedM ? 0 : c.face, 0); c.moving += (q.v - c.moving) * Math.min(1, dt * 10); c.run = q.run; c.style = q.st; const e0 = ease; if (o.snap) ease = 1; pose(clk, dt, o.J, q.m, c); ease = e0; o.snap = false;
+      if (q.m === 'sleep' && q.sn && clk > (o.zz || 0)) { o.zz = clk + 3.9 + Math.random() * .4; fx('khò', { x: q.x + .1, z: BZ - .7 }, bed.h + .5); snore(o.p.sex, .55); }
+      const [x, y] = toScreen(g.position.x, bedM ? bed.h + .75 : (q.m === 'sit' || q.m === 'recv' ? 1.74 : 2.14), bedM ? BZ - .7 : g.position.z); o.tag.hidden = pv.z > 1 || watching() || x < -60 || x > innerWidth + 60; o.tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+    }
+    const n = $('mybub'); if (n.lastChild.textContent) { const q = me.root.position, [x, y] = toScreen(q.x, mode === 'walk' ? 2.26 : bed.h + 1.25, mode === 'sleep' || mode === 'lie' ? BZ - .7 : q.z); n.hidden = false; n.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`; } else n.hidden = true;
+  }
+  function backHome() { if (mine) { const m = mine; mine = null; applyWorld(m); } others.forEach((o, id) => leftO(id, true)); askEnd(); asking = null; if (partner) { partner = ''; rise(); } netBar(); if (open === 'net') fillPanel(); }
+
+  // Chat
+  function logc(who, m) { const l = $('clog'), d = document.createElement('p'); if (who) { const b = document.createElement('b'); b.textContent = who; d.append(b, ' ' + m); } else { d.className = 'sys'; d.textContent = m; } l.append(d); while (l.children.length > 60) l.firstChild.remove(); l.scrollTop = 1e6; if ($('chat').hidden && who) { unread++; $('bChat').dataset.n = Math.min(9, unread); } }
+  function chatOpen(v) { $('chat').hidden = !v; $('bChat').setAttribute('aria-expanded', v); if (v) { unread = 0; delete $('bChat').dataset.n; $('clog').scrollTop = 1e6; $('cin').focus(); } else cv.focus({ preventScroll: true }); }
+  $('bChat').onclick = () => chatOpen($('chat').hidden); $('cx').onclick = () => chatOpen(false); $('cin').addEventListener('keydown', e => { if (e.key === 'Escape') chatOpen(false); });
+  $('cform').onsubmit = e => { e.preventDefault(); const m = $('cin').value.replace(/\s+/g, ' ').trim().slice(0, 140); if (!m) return; $('cin').value = ''; NET.send({ t: 'c', m }); logc(nameNow(), m); bubble($('mybub'), m); };
+  function netBar() { const on = NET.on; clock(); $('bChat').hidden = !on; $('bNet').setAttribute('aria-pressed', on); if (on) $('bNet').dataset.n = others.size + 1; else { delete $('bNet').dataset.n; $('chat').hidden = true; } if (open === 'net') fillPanel(); if (open === 'rest') fillPanel(); }
+
+  // Tạo phòng, vào phòng
+  const canNet = !!window.RTCPeerConnection && /(github\.io|localhost|127\.0\.0\.1)$/.test(location.hostname), HOME = 'https://namlewriter.github.io/14buoc/', link = () => location.origin + location.pathname + '?phong=' + NET.code;
+  const why = e => ({ 'peer-unavailable': 'Không tìm thấy phòng này. Chủ phòng cần đang mở game, và mã phải đúng.', full: `Phòng đã đủ ${NET_MAX} người.`, timeout: 'Không nối được. Thử lại, hoặc đổi sang mạng khác (Wi-Fi nhà thường ổn hơn mạng công ty).', lib: 'Chưa tải được phần chơi chung. Kiểm tra mạng rồi thử lại.' })[e?.type || e?.message] || 'Máy chủ ghép phòng đang trục trặc hoặc mạng chặn kết nối. Thử lại sau ít phút nhé.';
+  async function hostRoom() { if (NET.busy) return; say('Đang tạo phòng…', 0); lastW = JSON.stringify(worldNow()); lastP = JSON.stringify(profile()); try { await NET.create(); $('clog').textContent = ''; logc('', 'Phòng đã mở. Gửi link mời cho bạn bè nhé.'); say('Phòng đã mở. Gửi link mời cho bạn bè nhé.', 3500); netBar(); panel('net'); } catch (e) { say(why(e), 7000); netBar(); } }
+  async function joinRoom(code) { if (NET.busy) return; code = netCode(code); if (code.length !== 6) return say('Mã phòng gồm 6 ký tự.', 3000); if (NET.on) leaveRoom(true); if (mode === 'sleep') wake(); else if (mode !== 'walk') rise(); say('Đang vào phòng ' + code + '…', 0); lastP = JSON.stringify(profile()); try { await NET.join(code); $('clog').textContent = ''; logc('', 'Bạn đã vào phòng ' + code); pos.set(-.7 + Math.random() * 1.4, 0, 1.5 + Math.random() * 1.1); place(); say(`Đã vào phòng. Đang có ${others.size + 1} người.`, 3500); panel(null); netBar(); } catch (e) { backHome(); say(why(e), 8000); } }
+  function leaveRoom(quiet) { NET.stop(); backHome(); if (!quiet) say('Bạn đã về phòng riêng.', 2600); }
+  function netUI(p) {
+    if (!canNet) { el('p', p, { textContent: 'Chơi chung chỉ chạy ở bản trên web. Mở link này để rủ bạn bè:' }); el('a', p, { href: HOME, target: '_blank', rel: 'noopener', textContent: HOME }); return; }
+    if (NET.on) {
+      el('p', p, { textContent: NET.host ? 'Gửi link này cho bạn bè. Họ bấm vào là gặp bạn.' : 'Bạn đang ở phòng của ' + (others.get('h')?.name || 'bạn bè') + '.' }); el('div', p, { className: 'code', textContent: NET.code });
+      const u = el('input', p, { className: 'lnk', id: 'lnk', readOnly: true, value: link() }); u.setAttribute('aria-label', 'Link mời'); u.onclick = () => u.select(); const a = el('div', p, { className: 'acts' }), b = el('button', a, { className: 'big', textContent: 'Copy link mời' }); b.onclick = async () => { try { await navigator.clipboard.writeText(link()); b.textContent = 'Đã copy'; } catch { u.select(); b.textContent = 'Bấm giữ link để copy'; } setTimeout(() => b.textContent = 'Copy link mời', 2200); };
+      el('h3', p, { textContent: `Trong phòng (${others.size + 1}/${NET_MAX})` }); const ul = el('ul', p, { className: 'ppl' }); el('li', ul, { textContent: nameNow() + ' (bạn)' + (NET.host ? ', chủ phòng' : '') }); others.forEach((o, id) => { const li = el('li', ul); el('span', li, { textContent: o.name + (id === 'h' ? ', chủ phòng' : '') }); if (NET.host) { const k = el('button', li, { textContent: 'Mời ra' }); k.setAttribute('aria-label', 'Mời ' + o.name + ' ra khỏi phòng'); k.onclick = () => NET.kick(id); } });
+      el('p', p, { textContent: NET.host ? 'Giữ game mở nhé: bạn thoát là phòng đóng. Đồ đạc và đèn là của chung, ai đổi thì cả phòng đổi theo.' : 'Đồ đạc và đèn là của chung, ai đổi thì cả phòng đổi theo. Phòng riêng của bạn vẫn còn nguyên.' }); el('div', p, { className: 'seg' }).append(Object.assign(document.createElement('button'), { textContent: NET.host ? 'Đóng phòng' : 'Rời phòng', onclick: () => leaveRoom() }));
+    } else {
+      el('p', p, { textContent: `Rủ bạn bè vào chung phòng, tối đa ${NET_MAX} người: thấy nhau, chat, xem TV, massage cho nhau.` }); el('div', p, { className: 'acts' }).append(Object.assign(document.createElement('button'), { className: 'big', textContent: 'Tạo phòng mời bạn', onclick: hostRoom })); el('h3', p, { textContent: 'Hoặc nhập mã phòng' }); const f = el('form', p, { className: 'jn' }), i = el('input', f, { id: 'jcode', maxLength: 6, autocomplete: 'off', placeholder: 'Mã 6 ký tự' }); i.setAttribute('aria-label', 'Mã phòng'); el('button', f, { className: 'big', textContent: 'Vào' }); f.onsubmit = e => { e.preventDefault(); joinRoom(i.value); }; el('p', p, { textContent: 'Người trong phòng nối thẳng với nhau nên có thể biết địa chỉ mạng (IP) của nhau. Chỉ chơi với người bạn quen.' });
+    }
+  }
+  $('bNet').onclick = () => panel(open === 'net' ? null : 'net');
 
   // TV
   let vid = null, vurl = '', tvT = 0, tvK = '', tvN = 0, osd = 0;
@@ -267,7 +358,7 @@ function start() {
 
   // Mèo
   function catStep(dt, t) {
-    const g = cat.g, p = g.position; cat.t -= dt; let go = null, sp = .55; if (cat.st === 'bed') { p.set(bed.w && bed.w < 1.5 ? .46 : .55, bed.h + .13, BZ + .55); g.rotation.y = 2.4; } else p.y = 0;
+    const g = cat.g, p = g.position; cat.t -= dt; let go = null, sp = .55; if (cat.st === 'bed') { p.set(sleepers().length > 1 ? 0 : bed.w && bed.w < 1.5 ? .46 : .55, bed.h + .13, BZ + (sleepers().length > 1 ? .75 : .55)); g.rotation.y = 2.4; } else p.y = 0;
     if (cat.st === 'idle' && cat.t < 0) { cat.st = 'walk'; cat.to = [T.MathUtils.lerp(-2.7, 1.6, Math.random()), T.MathUtils.lerp(-.2, 2.9, Math.random())]; } if (cat.st === 'walk') go = cat.to; if (cat.st === 'come') { go = [pos.x, pos.z]; sp = 1.7; } if (cat.st === 'pet' && cat.t < 0) { cat.st = 'idle'; cat.t = 4; }
     let mv = 0; if (go) { const dx = go[0] - p.x, dz = go[1] - p.z, d = Math.hypot(dx, dz); if (d < (cat.st === 'come' ? .6 : .1)) { cat.st = 'idle'; cat.t = 3 + Math.random() * 6; } else { mv = 1; p.x += dx / d * sp * dt; p.z += dz / d * sp * dt; if (p.z < -.35 && Math.abs(p.x) < 1.6) p.z = -.35; g.rotation.y += wrap(Math.atan2(dx, dz) - g.rotation.y) * Math.min(1, dt * 7); } }
     const sl = cat.st === 'bed', si = cat.st === 'idle' || cat.st === 'pet', f = sp * 13; cat.b.rotation.x += ((si ? -.55 : 0) - cat.b.rotation.x) * .12; cat.b.position.y += ((sl ? .05 : si ? .19 : .2) - cat.b.position.y) * .12; cat.h.rotation.x = si ? .5 + (cat.st === 'pet' ? Math.sin(t * 9) * .12 : 0) : sl ? .35 : 0; cat.legs.forEach((l, i) => l.rotation.x = mv ? Math.sin(t * f + (i % 3 ? Math.PI : 0)) * .6 : sl ? (i % 2 ? -1.4 : 1.4) : si ? (i % 2 ? .5 : -1.0) : 0); cat.tail.rotation.z = Math.sin(t * 2.3) * .35; const e = sl || cat.st === 'pet' || t % 5.3 < .12; cat.eyes.forEach(q => q.scale.y = e ? .15 : 1);
@@ -278,11 +369,11 @@ function start() {
   function tick(dt) {
     clk += dt; let ix = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + joy.x, iz = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + joy.y; const l = Math.hypot(ix, iz), want = S.in && mode === 'walk' && l > .12;
     if (want) { if (open) panel(null); emote = null; const a = Math.atan2(ix, iz) + V.yaw, v = (keys.run ? 3.1 : 1.75) * Math.min(1, l); step(Math.sin(a) * v * dt, Math.cos(a) * v * dt); face += wrap(a - face) * Math.min(1, dt * 11); } moving += ((want ? 1 : 0) - moving) * Math.min(1, dt * 10);
-    if (mode === 'walk') place(); pose(clk, dt); if (mate) pose(clk, dt, mate, S.mz.role === 'get' ? 'giver' : 'recv'); light(dt); camera(dt); ease = null; catStep(dt, clk); tvStep(dt);
+    if (mode === 'walk') place(); ctx(); pose(clk, dt); emote = CX.emote; if (mate) pose(clk, dt, mate, S.mz.role === 'get' ? 'giver' : 'recv'); light(dt); camera(dt); ease = null; catStep(dt, clk); tvStep(dt); netStep(dt);
     R.doors.forEach((d, i) => { const o = open === 'sleep' || open === 'cos' || open === 'acc'; d.rotation.y += ((o ? (i ? 1.75 : -1.75) : 0) - d.rotation.y) * Math.min(1, dt * 5); }); if (music.on) R.disc.rotation.y -= dt * 3.4; R.arm.rotation.y += ((music.on ? -.62 : 0) - R.arm.rotation.y) * Math.min(1, dt * 4); tune();
     if (!calm) { R.sway.forEach((q, i) => q.rotation.z = Math.sin(clk * .9 + i) * .05); const u = bedG.userData; u.sway?.forEach((q, i) => q.rotation.z = Math.sin(clk * 1.1 + i * 1.7) * .05); u.birds?.forEach((q, i) => q.position.y = 1.16 + Math.max(0, Math.sin(clk * 3 + i * 2) - .8) * .16); if (u.globe) u.globe.rotation.y += dt * .25; }
     if (S.rain && (rainT += dt) > .08) { rainT = 0; drawView(clk); }
-    if (mode === 'sleep') { if (S.snore && clk > snT) { snT = clk + 3.9; snore(); fx('khò', { x: .15, z: BZ - .7 }, bed.h + .5); setTimeout(() => mode === 'sleep' && fx('khò', { x: .15, z: BZ - .7 }, bed.h + .5), 750); } if (!S.snore && (zT += dt) > 1.5) { zT = 0; fx('z', { x: .1, z: BZ - .7 }, bed.h + .45); } if (clk > dreamT) { say('Đang mơ: ' + bed.dream[dreamN++ % 3], 7600); dreamT = clk + 11; } }
+    if (mode === 'sleep') { if (S.snore && clk > snT) { snT = clk + 3.9; snore(); fx('khò', { x: bx + .15, z: BZ - .7 }, bed.h + .5); setTimeout(() => mode === 'sleep' && fx('khò', { x: bx + .15, z: BZ - .7 }, bed.h + .5), 750); } if (!S.snore && (zT += dt) > 1.5) { zT = 0; fx('z', { x: bx + .1, z: BZ - .7 }, bed.h + .45); } if (clk > dreamT) { say('Đang mơ: ' + bed.dream[dreamN++ % 3], 7600); dreamT = clk + 11; } }
     if (mode === 'massage' && clk > mT) { mT = clk + 6; say(MSAY[S.mz.style][mN++ % 3], 3600); }
     if (S.in) { hints(); const r = me.root.position, [x, y] = toScreen(r.x, mode === 'sit' || mode === 'massage' && S.mz.role === 'get' ? 1.72 : 2.12, r.z), n = $('tagn'); n.hidden = watching() || mode === 'sleep' || mode === 'lie' || !!open; n.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
   }
@@ -290,17 +381,19 @@ function start() {
 
   dress(); setBed();
   const sexB = [...document.querySelectorAll('#sex button')];
-  function showStart() { const x = S.sex; sexB.forEach(b => b.setAttribute('aria-pressed', b.dataset.x === x)); $('more').hidden = $('go').hidden = !x; $('msg').textContent = x ? 'Tủ đồ ' + (x === 'm' ? 'nam' : 'nữ') + ' đã sẵn sàng. Chỉnh thêm nếu muốn, rồi vào phòng.' : 'Chọn nhân vật của bạn trước nhé.'; $('me0').textContent = ''; if (x) body($('me0')); }
+  function showStart() { const x = S.sex; sexB.forEach(b => b.setAttribute('aria-pressed', b.dataset.x === x)); $('more').hidden = $('gos').hidden = !x; $('msg').textContent = x ? 'Tủ đồ ' + (x === 'm' ? 'nam' : 'nữ') + ' đã sẵn sàng. Chỉnh thêm nếu muốn, rồi vào phòng.' : 'Chọn nhân vật của bạn trước nhé.'; $('me0').textContent = ''; if (x) body($('me0')); }
   sexB.forEach(b => { b.onclick = () => { setSex(b.dataset.x); showStart(); }; queue.push(['sex', b.dataset.x, b.firstElementChild, 'sex' + b.dataset.x]); }); $('name').value = S.name; $('name').oninput = e => { S.name = e.target.value.trim(); save(); clock(); };
   function enter() { S.in = true; $('start').hidden = true; $('hud').hidden = false; clock(); save(); cv.focus({ preventScroll: true }); wet(); }
-  $('go').onclick = () => { enter(); audio(); wet(); say(matchMedia('(pointer:coarse)').matches ? 'Kéo cần tròn để đi. Các nút bên dưới để đổi giường và thay đồ.' : 'Dùng WASD để đi, kéo chuột để xoay. Các nút bên dưới để đổi giường và thay đồ.', 6000); };
+  const invite = netCode(new URLSearchParams(location.search).get('phong')); if (invite.length === 6 && canNet) { $('go').textContent = 'Vào phòng ' + invite; $('inv').hidden = false; }
+  $('goH').hidden = !canNet || invite.length === 6; $('goH').onclick = () => { enter(); audio(); wet(); hostRoom(); };
+  $('go').onclick = () => { enter(); audio(); wet(); if (invite.length === 6 && canNet) return joinRoom(invite); say(matchMedia('(pointer:coarse)').matches ? 'Kéo cần tròn để đi. Các nút bên dưới để đổi giường và thay đồ.' : 'Dùng WASD để đi, kéo chuột để xoay. Các nút bên dưới để đổi giường và thay đồ.', 6000); };
   $('name').onkeydown = e => { if (e.key === 'Enter' && S.sex) $('go').click(); };
   showStart(); $('go').disabled = false; clock(); drawView(0);
-  window.claude?.hot?.snapshot?.(() => ({ ...S, time: mode === 'sleep' ? preSleep : S.time, x: pos.x, z: pos.z }));
+  window.claude?.hot?.snapshot?.(() => ({ ...S, time: mode === 'sleep' && !NET.on ? preSleep : S.time, x: pos.x, z: pos.z }));
   const boot = d => { if (d && d.bed) { load(d); pos.set(S.x, 0, S.z); dress(); setBed(); drawView(0); $('name').value = S.name; showStart(); if (S.in) enter(); } };
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data); S.in = S.in && !$('hud').hidden;
   document.fonts?.load?.('74px "Paytone One"', 'Ở đây có quy trình 14 bước. Bước cuối là bước vào trái tym em.').then(() => { const q = R.signT; if (q.redraw) { q.redraw(); q.needsUpdate = true; } }).catch(() => {});
-  window.__g = { S, watchTV, channel, openVid, lie, rise, massage, snore, audio, mode: () => mode, tick, render: () => ren.render(scene, cam), panel, setSex, showStart, sleep, wake, sit, stand, pickO, do_, setBed, shoot, enter, pos, drawView, look: (a, b, c) => { yaw = a; pit = b; dist = c; }, step, dress, keys, near: () => near };
+  window.__g = { S, NET, others, hostRoom, joinRoom, leaveRoom, askMz, partner: () => partner, bx: () => bx, watchTV, channel, openVid, lie, rise, massage, snore, audio, mode: () => mode, tick, render: () => ren.render(scene, cam), panel, setSex, showStart, sleep, wake, sit, stand, pickO, do_, setBed, shoot, enter, pos, drawView, look: (a, b, c) => { yaw = a; pit = b; dist = c; }, step, dress, keys, near: () => near };
   requestAnimationFrame(frame);
 }
 }

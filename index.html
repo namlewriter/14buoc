@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <title>Phòng ngủ Mơ</title>
-<meta name="claude:search" content="Game phòng ngủ 3D tiếng Việt. Người chơi chọn nhân vật nam hoặc nữ (người lớn) với tủ đồ riêng, đi lại trong phòng, đổi 8 kiểu giường như lồng chim hay lớp học, thay đồ ngủ và đồ cosplay, chỉnh màu và độ sáng đèn, xem TV, nghe nhạc, massage vai lưng, vuốt mèo, nằm nghỉ và ngủ có tiếng ngáy. Màu hồng mâm xôi, xanh ngọc và vàng. Dạng dress-up, trang trí phòng, 3D bedroom simulator.">
-<meta property="og:title" content="Phòng ngủ Mơ"><meta property="og:description" content="Game phòng ngủ 3D: đổi giường, thay đồ ngủ, cosplay, xem TV, massage, ngủ khò khò.">
+<meta name="claude:search" content="Game phòng ngủ 3D tiếng Việt. Người chơi chọn nhân vật nam hoặc nữ (người lớn) với tủ đồ riêng, đi lại trong phòng, đổi 8 kiểu giường như lồng chim hay lớp học, thay đồ ngủ và đồ cosplay, chỉnh màu và độ sáng đèn, xem TV, nghe nhạc, massage vai lưng, chơi chung tối đa 6 người bằng link mời, chat, vuốt mèo, nằm nghỉ và ngủ có tiếng ngáy. Màu hồng mâm xôi, xanh ngọc và vàng. Dạng dress-up, trang trí phòng, 3D bedroom simulator.">
+<meta property="og:title" content="Phòng ngủ Mơ"><meta property="og:description" content="Game phòng ngủ 3D: rủ bạn bè vào chung phòng, thay đồ ngủ, cosplay, xem TV, massage, ngủ khò khò.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Paytone+One&display=swap">
 <style>
@@ -28,14 +28,14 @@ h3{font-size:15px;font-weight:600;margin:16px 0 6px}
 #start{position:fixed;inset:0 auto 0 0;width:min(400px,46vw);background:#fff;padding:32px 28px;overflow-y:auto;display:flex;flex-direction:column}
 #start h1{font-size:clamp(34px,5vw,50px);color:var(--rasp)}#start>p{margin:10px 0 4px}
 #name{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:8px 14px;background:#fff;-webkit-user-select:text;user-select:text}
-#go{margin-top:22px;flex:none}#more{flex:none}
+#gos{margin-top:22px;flex:none;display:flex;flex-wrap:wrap;gap:8px}#gos .big{flex:1 1 130px;padding:10px 12px}#goH{background:var(--deep)}#goH:hover{background:#2f0a1a}#more{flex:none}
 #sex{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;flex:none}#sex button{background:#dff0ef;border:3px solid transparent;border-radius:18px;overflow:hidden;padding:0 0 10px}#sex button:hover{background:#cfe7e6}#sex button[aria-pressed=true]{background:var(--sun);border-color:var(--rasp)}#sex img{display:block;width:100%;height:150px;object-fit:contain;object-position:bottom}#sex b{font-size:19px}
-@media(max-width:640px){#start{inset:auto 0 0 0;width:auto;height:60%;padding:20px 18px;border-radius:22px 22px 0 0}#start h1{font-size:32px}#start h3{margin-top:10px}#sex img{height:104px}#go{position:sticky;bottom:0;margin-top:14px;flex:none}}
+@media(max-width:640px){#start{inset:auto 0 0 0;width:auto;height:60%;padding:20px 18px;border-radius:22px 22px 0 0}#start h1{font-size:32px}#start h3{margin-top:10px}#sex img{height:104px}#gos{position:sticky;bottom:0;margin-top:14px;background:#fff;padding-top:8px}}
 </style>
 <section id="start"><h1>Phòng ngủ Mơ</h1><p id="msg">Đang trải ga giường…</p>
 <div id="sex" role="group" aria-label="Chọn nam hoặc nữ"><button data-x="f"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><b>Nữ</b></button><button data-x="m"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"><b>Nam</b></button></div>
 <div id="more" hidden><label for="name"><h3>Tên của bạn</h3></label><input id="name" maxlength="16" placeholder="Người ngủ nướng" autocomplete="off">
-<div id="me0"></div></div><button class="big" id="go" disabled hidden>Vào phòng</button></section>
+<p id="inv" hidden>Bạn được mời vào phòng chơi chung. Chọn nhân vật rồi vào nhé.</p><div id="me0"></div></div><div id="gos" hidden><button class="big" id="go" disabled>Vào phòng</button><button class="big" id="goH" hidden>Tạo phòng mời bạn</button></div></section>
 
 <style>
 #top{position:fixed;left:16px;top:14px;right:16px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
@@ -50,17 +50,28 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 #say[data-off]{opacity:0;pointer-events:none}
 #joy{position:fixed;left:20px;bottom:96px;width:116px;height:116px;border-radius:50%;background:#ffffff66;touch-action:none;display:none}#joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fff}
 #tagn{position:fixed;left:0;top:0;background:#ffffffe6;border-radius:10px;padding:2px 10px;font-size:14px;font-weight:600;pointer-events:none;white-space:nowrap}
+.ptag{position:fixed;left:0;top:0;display:grid;justify-items:center;gap:4px;pointer-events:none;max-width:220px}.ptag b{background:#ffffffe6;border-radius:10px;padding:2px 10px;font-size:14px;font-weight:600;white-space:nowrap}.ptag span{order:-1;background:var(--deep);color:#fff;border-radius:14px;padding:6px 12px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.ptag span:empty{display:none}
+#top button{position:relative;flex:none}#top button[data-n]::after{content:attr(data-n);position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--rasp);color:#fff;font:700 13px/20px "Be Vietnam Pro",sans-serif}
+#chat{position:fixed;left:16px;bottom:96px;width:300px;height:300px;background:#fff;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;z-index:2}#chat header{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 0 16px}#cx{min-height:40px;padding:4px 12px;font-size:14px;font-weight:600}#clog{flex:1;overflow-y:auto;padding:0 16px;-webkit-user-select:text;user-select:text}#clog p{margin:5px 0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}#clog .sys{color:#7a5464;font-size:14px}
+#cform,.jn{display:flex;gap:6px;padding:8px}.jn{padding:0}#cform input,.jn input,.lnk{flex:1;width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:#fff;-webkit-user-select:text;user-select:text}#cform .big,.jn .big{min-height:44px;padding:6px 14px}.jn input{text-transform:uppercase}.jn input::placeholder{text-transform:none}
+#ask{position:fixed;left:50%;top:150px;transform:translateX(-50%);width:min(340px,92vw);background:#fff;border-radius:20px;padding:16px 18px;z-index:4;text-align:center}#ask p{margin:0 0 12px;font-weight:600}#ask .seg{justify-content:center}#ask .big{background:var(--rasp);color:#fff;border-radius:12px;min-height:44px}
+.code{font:400 40px/1.1 "Paytone One",sans-serif;color:var(--rasp);letter-spacing:4px;margin:4px 0 12px}.ppl{list-style:none;margin:0;padding:0}.ppl li{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-bottom:1px solid var(--line)}.ppl button{min-height:36px;padding:4px 12px;border-radius:10px;background:#fbe6ec;font-size:14px;font-weight:600}#pbody a{color:var(--rasp);overflow-wrap:anywhere}#inv{font-weight:600;color:var(--rasp);margin:12px 0 0}
+@media(max-width:640px){#top{gap:5px;left:10px;right:10px}#top button{width:42px;height:42px}#tag{padding:7px 11px;font-size:14px;max-width:34vw}#tag small{display:none}#chat{left:8px;right:8px;width:auto;bottom:88px;height:230px}}
 .fx{position:fixed;left:0;top:0;pointer-events:none;font:400 30px "Paytone One",sans-serif;color:#fff;-webkit-text-stroke:5px var(--deep);paint-order:stroke fill}
 @media(pointer:coarse){#joy{display:block}#hint kbd{display:none}#hint{bottom:auto;top:150px}}
-@media(max-width:640px){#dock{left:8px;right:8px;transform:none;bottom:10px;gap:2px}#dock button{flex:1 1 auto;width:auto;padding:0 2px;white-space:nowrap}#say{top:100px}#hint{top:180px!important}}
+@media(max-width:640px){#dock{left:8px;right:8px;transform:none;bottom:10px;gap:2px}#dock button{flex:1 1 auto;width:auto;padding:0 2px;white-space:nowrap}#say{top:100px}#hint{top:180px!important;bottom:auto!important}}
 </style>
 <div id="hud" hidden>
 <div id="top"><div id="tag"><span id="who"></span><small id="clk"></small></div>
+<button id="bNet" aria-label="Chơi chung" title="Chơi chung" aria-pressed="false"><svg class="i"><path d="M13 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM2 20c0-8 14-8 14 0M16 4.500a4 4 0 0 1 0 7M19 14c2 1 3 3 3 6"/></svg></button>
+<button id="bChat" aria-label="Chat" title="Chat (Enter)" aria-expanded="false" hidden><svg class="i"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg></button>
 <button id="bCat" aria-label="Gọi mèo Mướp" title="Gọi mèo Mướp (C)"><svg class="i"><path d="M4 9V3l5 3h6l5-3v6c1 7-3 11-8 11S3 16 4 9zM9 12v.5M15 12v.5M10.500 16l1.500 1 1.500-1"/></svg></button>
 <button id="bMus" aria-label="Nhạc" title="Nhạc (M)" aria-pressed="false"><svg class="i"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></svg></button>
 <button id="bHide" aria-label="Ẩn giao diện để chụp màn hình" title="Ẩn giao diện (H)"><svg class="i"><path d="M4 8h3l2-3h6l2 3h3v11H4zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg></button>
 <button id="bHelp" aria-label="Cách chơi" title="Cách chơi"><svg class="i"><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z"/></svg></button></div>
-<div id="tagn"></div><div id="hint"></div><div id="joy"><i></i></div><nav id="dock" aria-label="Tùy chỉnh"></nav></div>
+<div id="tagn"></div><div id="mybub" class="ptag" hidden><b hidden></b><span></span></div>
+<section id="chat" aria-label="Chat" hidden><header><b>Chat</b><button id="cx">Đóng</button></header><div id="clog" role="log"></div><form id="cform"><input id="cin" maxlength="140" autocomplete="off" placeholder="Nhắn cả phòng" aria-label="Tin nhắn"><button class="big">Gửi</button></form></section>
+<div id="ask" role="alertdialog" aria-labelledby="askm" hidden><p id="askm"></p><div class="seg"><button id="askn">Để sau</button><button class="big" id="asky">Đồng ý</button></div></div><div id="hint"></div><div id="joy"><i></i></div><nav id="dock" aria-label="Tùy chỉnh"></nav></div>
 <div id="say" data-off role="status"></div>
 
 <style>
@@ -81,5 +92,5 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <aside id="pan" hidden aria-label="Bảng tùy chỉnh"><header><h2 id="pt"></h2><button id="pr">Ngẫu nhiên</button><button id="px" aria-label="Đóng">Đóng</button></header><div id="pbody"></div></aside>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="kit.js?v=3"></script><script src="people.js?v=3"></script><script src="beds.js?v=3"></script><script src="room.js?v=3"></script><script src="tv.js?v=3"></script><script src="main.js?v=3"></script>
+<script src="kit.js?v=4"></script><script src="people.js?v=4"></script><script src="beds.js?v=4"></script><script src="room.js?v=4"></script><script src="tv.js?v=4"></script><script src="net.js?v=4"></script><script src="main.js?v=4"></script>
 </body></html>
