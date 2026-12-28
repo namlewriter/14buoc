@@ -1,8 +1,8 @@
 {
 const $ = i => document.getElementById(i), KEY = 'phong-ngu-mo';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S = { name: '', sex: '', skin: 1, hair: 'long', hairC: 1, outfit: 'silk', looks: {}, dye: {}, acc: [], bed: 'cage', time: 'dusk', rain: false, lamp: true, night: true, nightC: '#ffb066', snore: true, mz: { role: 'get', style: 'vai', sex: '' }, wall: '', blanket: '', x: .75, z: 1.35, in: false };
-const NIGHTC = ['#ffb066', '#ff7fa0', '#ffd766', '#7fe3dc', '#8fb4ff'], STY = [['vai', 'Bóp vai'], ['lung', 'Đấm lưng'], ['dau', 'Xoa đầu']];
+const S = { name: '', sex: '', skin: 1, hair: 'long', hairC: 1, outfit: 'silk', looks: {}, dye: {}, acc: [], bed: 'cage', time: 'dusk', rain: false, lamp: true, lampC: '#ffab45', lampB: 40, night: true, nightC: '#ffb066', nightB: 50, snore: true, mz: { role: 'get', style: 'vai', sex: '' }, wall: '', blanket: '', x: .75, z: 1.35, in: false };
+const NIGHTC = ['#ffb066', '#ffd766', '#ff7fa0', '#c39bff', '#7fe3dc', '#8fb4ff'], LAMPC = ['#ffab45', '#ffcf87', '#ff8a5c', '#ff7fa0', '#b48cff', '#7fd8e3', '#fff6ea'], STY = [['vai', 'Bóp vai'], ['lung', 'Đấm lưng'], ['dau', 'Xoa đầu']];
 const okC = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 function load(d) {
   if (!d || typeof d !== 'object') return; const all = [...SLEEP, ...COS];
@@ -11,7 +11,7 @@ function load(d) {
   for (const x of ['f', 'm']) { const l = d.looks?.[x]; if (l && HAIRS[x].some(h => h[0] === l.hair) && forSex(all, x).some(o => o.id === l.outfit)) S.looks[x] = { hair: l.hair, outfit: l.outfit, acc: forSex(ACCS, x).map(a => a.id).filter(a => l.acc?.includes?.(a)) }; }
   if (forSex(all, S.sex || 'f').some(o => o.id === d.outfit)) S.outfit = d.outfit; for (const o of all) for (const k of [o.id, 'm:' + o.id]) if (okC(d.dye?.[k])) S.dye[k] = d.dye[k];
   if (Array.isArray(d.acc)) S.acc = forSex(ACCS, S.sex || 'f').map(a => a.id).filter(a => d.acc.includes(a)); if (BEDS.some(b => b.id === d.bed)) S.bed = d.bed; if (TIMES[d.time]) S.time = d.time;
-  S.rain = !!d.rain; S.lamp = d.lamp !== false; S.night = d.night !== false; S.snore = d.snore !== false; if (NIGHTC.includes(d.nightC)) S.nightC = d.nightC; if (d.mz) { if (d.mz.role === 'give') S.mz.role = 'give'; if (STY.some(q => q[0] === d.mz.style)) S.mz.style = d.mz.style; if (d.mz.sex === 'f' || d.mz.sex === 'm') S.mz.sex = d.mz.sex; } for (const k of ['wall', 'blanket']) if (okC(d[k])) S[k] = d[k];
+  S.rain = !!d.rain; S.lamp = d.lamp !== false; S.night = d.night !== false; S.snore = d.snore !== false; for (const k of ['lampC', 'nightC']) if (okC(d[k])) S[k] = d[k]; for (const k of ['lampB', 'nightB']) if (d[k] >= 5 && d[k] <= 100) S[k] = +d[k]; if (d.mz) { if (d.mz.role === 'give') S.mz.role = 'give'; if (STY.some(q => q[0] === d.mz.style)) S.mz.style = d.mz.style; if (d.mz.sex === 'f' || d.mz.sex === 'm') S.mz.sex = d.mz.sex; } for (const k of ['wall', 'blanket']) if (okC(d[k])) S[k] = d[k];
   if (Math.abs(d.x) < 3.6 && d.z > -.4 && d.z < 3.2) { S.x = d.x; S.z = d.z; } S.in = !!d.in && !!S.sex;
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, in: false })); } catch {} };
@@ -40,14 +40,16 @@ function start() {
   function setBlanket() { if (blanket) { bedG.remove(blanket); blanket.geometry.dispose(); } let sp = bed.theme.blanket; if (S.blanket) sp = sp[0] === 'peacock' ? ['flower', S.blanket, '#fffaf4'] : [sp[0], S.blanket, S.blanket === '#f3efe9' ? '#c2255c' : pale(S.blanket)]; blanket = makeBlanket(bed, sp, mode === 'sleep'); bedG.add(blanket); }
   function setBed() { if (bedG) kill(bedG); bed = BEDS.find(b => b.id === S.bed); bedG = grp(scene, 0, 0, BZ); bed.make(bedG); setBlanket(); paint(); }
   function paint() { const w = S.wall || bed.theme.wall; R.wallM.color.set(w); R.lowM.color.set(mix(w, '#ffffff', .5)); R.floorM.color.set(bed.theme.floor); R.rugM.color.set(bed.theme.rug); }
-  const cur = { bg: new T.Color(), sun: new T.Color(), hemi: new T.Color(), g: new T.Color(), a: 0, b: 0, l: 0, k: 0, n: 0 }, tc = new T.Color(); let first = true;
+  const cur = { bg: new T.Color(), sun: new T.Color(), hemi: new T.Color(), g: new T.Color(), a: 0, b: 0, l: 0, k: 0, n: 0 }, tc = new T.Color(), tl = new T.Color(); let first = true;
   function light(dt) {
     const P = TIMES[S.time], q = first ? 1 : 1 - Math.exp(-dt * 3), sl = mode === 'sleep' ? .35 : 1; first = false;
-    cur.bg.lerp(tc.set(P.bg), q); cur.sun.lerp(tc.set(P.sun[0]), q); cur.hemi.lerp(tc.set(P.hemi[0]), q); cur.g.lerp(tc.set(P.hemi[1]), q);
-    const L = (k, v) => cur[k] += (v - cur[k]) * q; L('a', P.sun[1] * (S.rain ? .6 : 1)); L('b', P.hemi[2] * (mode === 'sleep' ? .85 : 1)); L('l', S.lamp ? Math.max(P.lamp, .25) * sl : 0); L('k', P.bulb * (S.lamp ? 1 : .25));
+    // Độ sáng đèn kéo cả phòng sáng tối theo; đèn tắt thì chỉ còn ánh sáng ngoài cửa sổ
+    const B = S.lamp ? S.lampB / 100 : 0, day = S.time === 'day' ? .22 : 0, on = S.lamp ? 1 : 0;
+    cur.bg.lerp(tc.set(P.bg).multiplyScalar(.3 + .7 * B), q); cur.sun.lerp(tc.set(P.sun[0]).lerp(tl.set(S.lampC), .45 * on), q); cur.hemi.lerp(tc.set(P.hemi[0]).lerp(tl.set(S.lampC), .5 * on), q); cur.g.lerp(tc.set(P.hemi[1]), q);
+    const L = (k, v) => cur[k] += (v - cur[k]) * q; L('a', P.sun[1] * (S.rain ? .6 : 1) * (.16 + day + .84 * B)); L('b', P.hemi[2] * (mode === 'sleep' ? .8 : 1) * (.42 + day + .75 * B)); L('l', on * (.3 + 1.15 * B) * (S.time === 'day' ? .6 : 1) * sl); L('k', on ? .25 + P.bulb * B : 0);
     scene.background.copy(cur.bg); sun.color.copy(cur.sun); sun.intensity = cur.a; hemi.color.copy(cur.hemi); hemi.groundColor.copy(cur.g); hemi.intensity = cur.b; fill.intensity = cur.a * .24;
-    L('n', S.night ? { day: .3, dusk: .7, night: 1 }[S.time] : 0); R.nightL.color.set(S.nightC); R.nightL.intensity = cur.n * 1.5; R.nightM.emissive.set(S.nightC); R.nightM.emissiveIntensity = cur.n * .8;
-    R.lamps.forEach(([l, m]) => { l.intensity = cur.l * 1.5; m.emissiveIntensity = cur.l * .85; }); R.bulbM.emissiveIntensity = cur.k;
+    L('n', S.night ? S.nightB / 60 * (S.time === 'day' ? .6 : 1) : 0); R.nightL.color.set(S.nightC); R.nightL.intensity = cur.n * 1.5; R.nightM.emissive.set(S.nightC); R.nightM.emissiveIntensity = .1 + cur.n * .65; if (!S.night) R.nightM.emissiveIntensity = cur.n * .65;
+    R.lamps.forEach(([l, m]) => { l.intensity = cur.l * 1.5; l.color.set(S.lampC); m.emissive.set(S.lampC); m.emissiveIntensity = cur.l * .75; }); R.bulbM.emissive.set(S.lampC); R.bulbM.emissiveIntensity = cur.k;
   }
   const drawView = t => paintView(R, S.time, S.rain, t || 0);
   function clock() { $('clk').textContent = `${{ day: '7:30 sáng', dusk: '17:45 chiều', night: '22:15 đêm' }[S.time]}, ${S.rain ? 'mưa' : 'trời quang'}`; $('who').textContent = 'Phòng của ' + (S.name || 'Người ngủ nướng'); $('tagn').textContent = S.name || 'Người ngủ nướng'; }
@@ -120,7 +122,7 @@ function start() {
     { id: 'bed', at: () => [0, BZ + .5, 2.05], n: () => 'Nằm xuống giường', f: lie }, { id: 'slp', at: () => [0, BZ + .5, 2.05], n: () => 'Đi ngủ', f: sleep }, { id: 'mas', at: () => [MS.x, MS.z, 1.15], n: () => 'Massage', f: () => panel('rest') }, { id: 'sign', at: () => [SIGN.x, SIGN.z + .3, .95], n: () => 'Đọc bảng hiệu', f: () => say('Ở đây có quy trình 14 bước. Bước cuối là bước vào trái tym em.', 6000) }, { id: 'ward', at: () => [3.1, -1.75, 1.35], n: () => 'Mở tủ quần áo', f: () => panel('sleep') },
     { id: 'van', at: () => [3.0, .42, .95], n: () => 'Soi gương', f: () => panel('me') }, { id: 'win', at: () => [-3.2, -.1, 1.25], n: () => 'Ngồi bên cửa sổ', f: () => sit('window') },
     { id: 'rain', at: () => [-3.2, -.1, 1.25], n: () => S.rain ? 'Cho tạnh mưa' : 'Gọi mưa', f: () => { S.rain = !S.rain; world(); } }, { id: 'bean', at: () => [2.35, 1.75, 1.15], n: () => 'Ngồi ghế lười', f: () => sit('bean') },
-    { id: 'mus', at: () => [3.2, -2.75, 1.25], n: () => music.on ? 'Tắt nhạc' : 'Bật đĩa nhạc', f: () => toggleMusic() }, { id: 'lamp', at: () => [-2.12, -2.6, 1.2], n: () => S.lamp ? 'Tắt đèn bàn' : 'Bật đèn bàn', f: () => { S.lamp = !S.lamp; save(); } }, NL = { id: 'night', at: () => [2.12, -2.6, 1.2], n: () => S.night ? 'Tắt đèn ngủ' : 'Bật đèn ngủ', f: () => { S.night = !S.night; save(); } },
+    { id: 'mus', at: () => [3.2, -2.75, 1.25], n: () => music.on ? 'Tắt nhạc' : 'Bật đĩa nhạc', f: () => toggleMusic() }, { id: 'lamp', at: () => [-2.12, -2.6, 1.2], n: () => S.lamp ? 'Tắt đèn phòng' : 'Bật đèn phòng', f: () => { S.lamp = !S.lamp; save(); } }, NL = { id: 'night', at: () => [2.12, -2.6, 1.2], n: () => S.night ? 'Tắt đèn ngủ' : 'Bật đèn ngủ', f: () => { S.night = !S.night; save(); } },
     { id: 'cat', at: () => [cat.g.position.x, cat.g.position.z, .85], n: () => 'Vuốt mèo Mướp', f: pet }];
   let hintK = '';
   function hints() {
@@ -178,7 +180,7 @@ function start() {
 
   // Điều khiển
   const keys = {}, joy = { x: 0, y: 0 }; const MAP = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
-  const typing = e => /INPUT|TEXTAREA/.test(e.target.tagName);
+  const typing = e => /INPUT|TEXTAREA/.test(e.target.tagName) && !(e.target.type === 'range' && !e.code.startsWith('Arrow'));
   addEventListener('keydown', e => { if (!S.in || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const inPan = $('pan').contains(e.target) || $('dock').contains(e.target); if (MAP[e.code] && !(inPan && e.code.startsWith('Arrow'))) { keys[MAP[e.code]] = 1; if (mode !== 'walk' && mode !== 'sleep' && MAP[e.code] !== 'run') rise(); e.preventDefault(); return; } if (e.repeat) return; const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (i >= 0) do_(EM[i][0]); if (e.code === 'KeyE' && near?.[0]) near[0].f(); if (e.code === 'KeyF' && near?.[1]) near[1].f(); if (e.code === 'KeyR' && near?.[2]) near[2].f(); if (e.code === 'KeyC') callCat(); if (e.code === 'KeyM') toggleMusic(); if (e.code === 'KeyH') hide(); if (e.code === 'Escape') hidden ? hide() : panel(null); });
   addEventListener('keyup', e => { if (MAP[e.code]) keys[MAP[e.code]] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
   let drag = false; const pts = new Map(); let pinch = 0; const cv = $('cv');
@@ -205,6 +207,18 @@ function start() {
   const seg = (p, h, l, val, f) => { if (h) el('h3', p, { textContent: h }); const g = el('div', p, { className: 'seg' }); l.forEach(([v, n]) => { const b = el('button', g, { textContent: n }); b.setAttribute('aria-pressed', v === val()); b.onclick = () => { f(v); [...g.children].forEach((c, i) => c.setAttribute('aria-pressed', l[i][0] === val())); }; }); };
   const sws = (p, h, l, val, f, names) => { if (h) el('h3', p, { textContent: h }); const g = el('div', p, { className: 'sws' }); l.forEach((c, i) => { const b = el('button', g, { className: 'sw' }); el('i', b).style.background = c || 'linear-gradient(135deg,#fff 46%,#b81f55 46% 54%,#fff 54%)'; b.setAttribute('aria-label', c ? `${h || 'Màu'} ${i + 1}` : 'Theo giường'); b.title = c ? '' : 'Theo giường'; b.setAttribute('aria-pressed', val() === i || val() === c); b.onclick = () => { f(c, i); [...g.children].forEach((q, k) => q.setAttribute('aria-pressed', val() === k || val() === l[k])); }; }); };
   function cards(p, kind, list, on, f) { const g = el('div', p, { className: 'grid' + (kind === 'bed' ? ' two' : '') }); list.forEach(o => { const b = el('button', g, { className: 'card' }), im = el('img', b, { alt: '' }); im.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; el('b', b, { textContent: nameOf(o, S.sex) }); b.setAttribute('aria-pressed', on(o.id)); b.onclick = () => { f(o.id); [...g.children].forEach((q, i) => q.setAttribute('aria-pressed', on(list[i].id))); }; askShot(kind, o.id, im); }); return g; }
+  // Khối chỉnh một loại đèn: bật tắt, màu, độ sáng
+  function lampUI(p, title, on, col, br, list) {
+    seg(p, title, [[true, 'Bật'], [false, 'Tắt']], () => S[on], v => { S[on] = v; save(); });
+    const wake1 = () => { if (!S[on]) { S[on] = true; const g = p.querySelector(`#w-${on}`)?.previousElementSibling; [...g.children].forEach((c, i) => c.setAttribute('aria-pressed', i === 0)); } };
+    const w = el('div', p, { className: 'lampx', id: 'w-' + on }); let ci;
+    sws(w, '', list, () => S[col], c => { S[col] = c; ci.value = c; wake1(); save(); });
+    const lb = el('label', w.lastChild, { className: 'mixc', title: 'Tự chọn màu' }); ci = el('input', lb, { type: 'color', id: 'c-' + on, value: S[col] }); ci.setAttribute('aria-label', title + ': tự chọn màu'); lb.append('Màu khác');
+    ci.oninput = () => { S[col] = ci.value; w.querySelectorAll('.sw').forEach((q, i) => q.setAttribute('aria-pressed', list[i] === ci.value)); wake1(); save(); };
+    const rl = el('label', w, { className: 'rng' }); el('span', rl, { textContent: 'Độ sáng' }); const ri = el('input', rl, { type: 'range', id: 'r-' + on, min: 5, max: 100, step: 5, value: S[br] }), o = el('output', rl, { textContent: S[br] + '%' });
+    ri.oninput = () => { S[br] = +ri.value; o.textContent = S[br] + '%'; wake1(); save(); };
+  }
+  const lights = p => { lampUI(p, 'Đèn phòng', 'lamp', 'lampC', 'lampB', LAMPC); lampUI(p, 'Đèn ngủ hình thỏ', 'night', 'nightC', 'nightB', NIGHTC); };
   function body(p) { if (p.id !== 'me0') seg(p, 'Nhân vật', [['f', 'Nữ'], ['m', 'Nam']], () => S.sex, v => { setSex(v); fillPanel(); }); sws(p, 'Màu da', SKINS, () => S.skin, (c, i) => { S.skin = i; dress(); save(); }); seg(p, 'Kiểu tóc', HAIRS[S.sex], () => S.hair, v => { S.hair = v; dress(); save(); }); sws(p, 'Màu tóc', HAIRC, () => S.hairC, (c, i) => { S.hairC = i; dress(); save(); }); }
   function pickO(id) { S.outfit = id; dress(); save(); do_('spin'); }
   function fillPanel() {
@@ -212,13 +226,13 @@ function start() {
     if (open === 'bed') { cards(p, 'bed', BEDS, i => S.bed === i, i => { S.bed = i; S.wall = S.blanket = ''; setBed(); save(); }); sws(p, 'Màu chăn', ['', ...DYES], () => S.blanket, c => { S.blanket = c; setBlanket(); save(); }); el('p', p, { textContent: 'Đổi giường thì tường, sàn và chăn đổi theo. Kéo chuột trong phòng để xoay xem.' }); }
     if (open === 'sleep' || open === 'cos') { const l = forSex(open === 'sleep' ? SLEEP : COS, S.sex), dy0 = el('div', p); const dyes = () => { dy0.textContent = ''; const o = l.find(q => q.id === S.outfit); if (!o) return; const c0 = colOf(o, S.sex), dk = dyeKey(o, S.sex), cs = DYES.includes(c0) ? DYES : [c0, ...DYES]; sws(dy0, 'Màu ' + nameOf(o, S.sex).toLowerCase(), cs, () => S.dye[dk] || c0, c => { S.dye[dk] = c; dress(); save(); const i = l.indexOf(o); askShot(open, o.id, g.children[i].firstChild); }); dy0.style.marginBottom = '14px'; }; const g = cards(p, open, l, i => S.outfit === i, i => { pickO(i); dyes(); }); dyes(); }
     if (open === 'acc') { cards(p, 'acc', forSex(ACCS, S.sex), i => S.acc.includes(i), i => { const a = ACCS.find(q => q.id === i); S.acc = S.acc.includes(i) ? S.acc.filter(q => q !== i) : [...S.acc.filter(q => ACCS.find(w => w.id === q).slot !== a.slot), i]; dress(); save(); }); el('p', p, { textContent: 'Đồ đội đầu tạm cất đi khi bộ đồ đã có mũ. Bấm lần nữa để tháo.' }); }
-    if (open === 'room') { seg(p, 'Thời gian', Object.entries(TIMES).map(([k, v]) => [k, v.n]), () => S.time, v => { S.time = v; drawView(clk); clock(); save(); }); seg(p, 'Ngoài cửa sổ', [[false, 'Trời quang'], [true, 'Mưa']], () => S.rain, v => { S.rain = v; drawView(clk); clock(); if (v) audio(); wet(); save(); }); seg(p, 'Đèn bàn và dây đèn', [[true, 'Bật'], [false, 'Tắt']], () => S.lamp, v => { S.lamp = v; save(); }); sws(p, 'Màu tường', ['', '#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0', '#3f6f86', '#f3e6dc'], () => S.wall, c => { S.wall = c; paint(); save(); }); el('h3', p, { textContent: 'Tư thế' }); const g = el('div', p, { className: 'seg' }); EM.forEach(([k, n]) => el('button', g, { textContent: n }).onclick = () => do_(k)); }
+    if (open === 'room') { seg(p, 'Thời gian', Object.entries(TIMES).map(([k, v]) => [k, v.n]), () => S.time, v => { S.time = v; drawView(clk); clock(); save(); }); seg(p, 'Ngoài cửa sổ', [[false, 'Trời quang'], [true, 'Mưa']], () => S.rain, v => { S.rain = v; drawView(clk); clock(); if (v) audio(); wet(); save(); }); lights(p); sws(p, 'Màu tường', ['', '#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0', '#3f6f86', '#f3e6dc'], () => S.wall, c => { S.wall = c; paint(); save(); }); el('h3', p, { textContent: 'Tư thế' }); const g = el('div', p, { className: 'seg' }); EM.forEach(([k, n]) => el('button', g, { textContent: n }).onclick = () => do_(k)); }
     if (open === 'rest') {
       if (!S.mz.sex) S.mz.sex = other2(); const go = el('div', p, { className: 'acts' }); el('button', go, { className: 'big', textContent: 'Nằm xuống giường' }).onclick = lie; el('button', go, { className: 'big', textContent: 'Đi ngủ' }).onclick = sleep;
       seg(p, 'Tiếng ngáy khi ngủ', [[true, 'Khò khò'], [false, 'Ngủ êm']], () => S.snore, setSnore);
       seg(p, 'Massage: ai làm?', [['get', 'Mình được massage'], ['give', 'Mình massage']], () => S.mz.role, v => { S.mz.role = v; save(); }); seg(p, 'Người kia là', [['f', 'Nữ'], ['m', 'Nam']], () => S.mz.sex, v => { S.mz.sex = v; save(); }); seg(p, 'Kiểu massage', STY, () => S.mz.style, v => { S.mz.style = v; save(); });
       const g2 = el('div', p, { className: 'acts' }); el('button', g2, { className: 'big', textContent: 'Bắt đầu massage' }).onclick = () => massage();
-      seg(p, 'Đèn ngủ', [[true, 'Bật'], [false, 'Tắt']], () => S.night, v => { S.night = v; save(); }); sws(p, 'Màu đèn ngủ', NIGHTC, () => S.nightC, c => { S.nightC = c; S.night = true; save(); fillPanel(); }); seg(p, 'Đèn bàn và dây đèn', [[true, 'Bật'], [false, 'Tắt']], () => S.lamp, v => { S.lamp = v; save(); });
+      lights(p);
     }
     if (open === 'me') body(p);
   }
