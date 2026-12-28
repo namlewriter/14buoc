@@ -117,19 +117,19 @@ function start() {
   let yaw = -.12, pit = .3, dist = 5.6; const V = { x: .3, y: 1, z: .4, yaw, pit, dist, off: 0, offy: 0 }; let auto = null;
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
   function camera(dt) {
-    let tx = pos.x * .8, ty = .98, tz = pos.z * .75 - .25, y = yaw, p = pit, d = dist, W = innerWidth, H = innerHeight, small = W <= 640, asp = W / H;
+    let tx = pos.x * .8, ty = .98, tz = pos.z * .75 - .25, y = yaw, p = pit, d = dist, W = innerWidth, H = innerHeight, small = W <= 640, asp = W / H, fit = 0;
     if (!S.in) { tx = .5; ty = 1.12; tz = .4; y = -.1; p = .17; d = small ? 7 : 5.9; }
     else if (mode === 'massage' && !open) { tx = MS.x + .1; ty = .98; tz = MS.z; d = Math.min(dist, 3.7); y = yaw + 1.25; }
     else if ((mode === 'sleep' || mode === 'lie') && !open) { tx = 0; ty = .95; tz = BZ + .25; y = .5 + Math.sin(performance.now() / 9000) * .15; p = .52; d = 4.1; if (auto === null) auto = 1; }
     else if (open === 'mk') { tx = me.root.position.x + .03; ty = me.root.position.y + 1.555; tz = me.root.position.z; y = me.root.rotation.y + dy; p = .02; d = 1.02; }
     else if (open === 'st' || open === 'sleep' || open === 'cos' || open === 'acc' || open === 'me') { tx = me.root.position.x; ty = open === 'me' || open === 'acc' ? 1.3 : 1.0; tz = me.root.position.z; y = me.root.rotation.y + dy; p = .1; d = open === 'me' || open === 'acc' ? 2.4 : 3.7; }
     else if (open === 'bed') { tx = 0; ty = 1.12; tz = BZ + .2; y = dy + .35; p = .26; d = 5.4; }
-    if (open === 'chess') { tx = BOARD.x; ty = BOARD.y; tz = BOARD.z; y = (mySide() === 'b' ? 1 : -1) * Math.PI / 2; p = 1.08; d = asp < 1 ? 1.62 : 1.4; }
+    if (open === 'chess') { tx = BOARD.x; ty = BOARD.y; tz = BOARD.z; y = (mySide() === 'b' ? 1 : -1) * Math.PI / 2; p = 1.08; fit = Math.max(1.3, 1.1 * H / (small ? W : W - 400)); }
     else if (watching() && seat.k === 'tv2' && !open) { tx = TV2.x; ty = asp < 1 ? 1.95 : 1.7; tz = -3.4; y = T.MathUtils.clamp(wrap(yaw + .12) * .2, -.3, .3); p = .045; d = (asp < 1 ? 5.4 : 4) * T.MathUtils.clamp(dist / 5.6, .8, 1.2); }
     else if (mode === 'duo' && !open) { tx = duo.cx; ty = 1.3; tz = duo.cz; y = duo.yaw + yaw - duo.y0; p = .1 + (pit - .3) * .5; d = Math.min(dist, 2.9); }
     else if (watching() && !open) { tx = TVP.x - (asp < 1 ? -.02 : .06); ty = asp < 1 ? 1.88 : 1.68; tz = -3.4; y = T.MathUtils.clamp(-.2 + wrap(yaw + .12) * .2, -.5, 0); p = .03; d = (asp < 1 ? 2.95 : 2.3) * T.MathUtils.clamp(dist / 5.6, .8, 1.25); }
     else if (mode === 'sit' && !open) { tx = seat.x * .72; ty = .9; tz = seat.z * .9; } me.root.visible = !!S.sex && !(open === 'bed' && mode === 'walk') && open !== 'chess';
-    if (asp < 1) d *= Math.min(1.65, 1 + (1 - asp) * .75);
+    if (fit) d = fit; else if (asp < 1) d *= Math.min(1.65, 1 + (1 - asp) * .75);
     const q = ease ? 1 : 1 - Math.exp(-dt * 6); V.x += (tx - V.x) * q; V.y += (ty - V.y) * q; V.z += (tz - V.z) * q; V.yaw += wrap(y - V.yaw) * (drag ? 1 - Math.exp(-dt * 22) : q); V.pit += (p - V.pit) * q; V.dist += (d - V.dist) * q;
     let ox = 0, oy = 0; if (!S.in) small ? oy = H * .3 : ox = -Math.min(400, W * .46) / 2; else if (open) small ? oy = H * .2 : ox = 190; V.off += (ox - V.off) * q; V.offy += (oy - V.offy) * q;
     const c = Math.cos(V.pit); cam.position.set(V.x + Math.sin(V.yaw) * c * V.dist, V.y + Math.sin(V.pit) * V.dist, V.z + Math.cos(V.yaw) * c * V.dist); cam.lookAt(V.x, V.y, V.z); cam.setViewOffset(W, H, V.off, V.offy, W, H);
