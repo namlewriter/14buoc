@@ -1,7 +1,7 @@
 {
 const $ = i => document.getElementById(i), KEY = 'phong-ngu-mo';
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const S = { name: '', sex: '', skin: 1, hair: 'long', hairC: 1, outfit: 'silk', looks: {}, dye: {}, acc: [], bed: 'cage', time: 'dusk', rain: false, lamp: true, lampC: '#ffab45', lampB: 40, night: true, nightC: '#ffb066', nightB: 50, snore: true, mz: { role: 'get', style: 'vai', sex: '' }, wall: '', blanket: '', x: .75, z: 1.35, in: false };
+const S = { name: '', sex: '', skin: 1, hair: 'long', hairC: 1, outfit: 'silk', looks: {}, dye: {}, acc: [], bed: 'cage', time: 'dusk', rain: false, lamp: true, lampC: '#ffab45', lampB: 40, night: true, nightC: '#ffb066', nightB: 50, tv: true, ch: 0, tvS: 60, snore: true, mz: { role: 'get', style: 'vai', sex: '' }, wall: '', blanket: '', x: .75, z: 1.35, in: false };
 const NIGHTC = ['#ffb066', '#ffd766', '#ff7fa0', '#c39bff', '#7fe3dc', '#8fb4ff'], LAMPC = ['#ffab45', '#ffcf87', '#ff8a5c', '#ff7fa0', '#b48cff', '#7fd8e3', '#fff6ea'], STY = [['vai', 'Bóp vai'], ['lung', 'Đấm lưng'], ['dau', 'Xoa đầu']];
 const okC = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
 function load(d) {
@@ -11,7 +11,7 @@ function load(d) {
   for (const x of ['f', 'm']) { const l = d.looks?.[x]; if (l && HAIRS[x].some(h => h[0] === l.hair) && forSex(all, x).some(o => o.id === l.outfit)) S.looks[x] = { hair: l.hair, outfit: l.outfit, acc: forSex(ACCS, x).map(a => a.id).filter(a => l.acc?.includes?.(a)) }; }
   if (forSex(all, S.sex || 'f').some(o => o.id === d.outfit)) S.outfit = d.outfit; for (const o of all) for (const k of [o.id, 'm:' + o.id]) if (okC(d.dye?.[k])) S.dye[k] = d.dye[k];
   if (Array.isArray(d.acc)) S.acc = forSex(ACCS, S.sex || 'f').map(a => a.id).filter(a => d.acc.includes(a)); if (BEDS.some(b => b.id === d.bed)) S.bed = d.bed; if (TIMES[d.time]) S.time = d.time;
-  S.rain = !!d.rain; S.lamp = d.lamp !== false; S.night = d.night !== false; S.snore = d.snore !== false; for (const k of ['lampC', 'nightC']) if (okC(d[k])) S[k] = d[k]; for (const k of ['lampB', 'nightB']) if (d[k] >= 5 && d[k] <= 100) S[k] = +d[k]; if (d.mz) { if (d.mz.role === 'give') S.mz.role = 'give'; if (STY.some(q => q[0] === d.mz.style)) S.mz.style = d.mz.style; if (d.mz.sex === 'f' || d.mz.sex === 'm') S.mz.sex = d.mz.sex; } for (const k of ['wall', 'blanket']) if (okC(d[k])) S[k] = d[k];
+  S.rain = !!d.rain; S.lamp = d.lamp !== false; S.night = d.night !== false; S.tv = d.tv !== false; if (CHANNELS[d.ch]) S.ch = +d.ch; if (d.tvS >= 0 && d.tvS <= 100) S.tvS = +d.tvS; S.snore = d.snore !== false; for (const k of ['lampC', 'nightC']) if (okC(d[k])) S[k] = d[k]; for (const k of ['lampB', 'nightB']) if (d[k] >= 5 && d[k] <= 100) S[k] = +d[k]; if (d.mz) { if (d.mz.role === 'give') S.mz.role = 'give'; if (STY.some(q => q[0] === d.mz.style)) S.mz.style = d.mz.style; if (d.mz.sex === 'f' || d.mz.sex === 'm') S.mz.sex = d.mz.sex; } for (const k of ['wall', 'blanket']) if (okC(d[k])) S[k] = d[k];
   if (Math.abs(d.x) < 3.6 && d.z > -.4 && d.z < 3.2) { S.x = d.x; S.z = d.z; } S.in = !!d.in && !!S.sex;
 }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...S, in: false })); } catch {} };
@@ -55,7 +55,7 @@ function start() {
   function clock() { $('clk').textContent = `${{ day: '7:30 sáng', dusk: '17:45 chiều', night: '22:15 đêm' }[S.time]}, ${S.rain ? 'mưa' : 'trời quang'}`; $('who').textContent = 'Phòng của ' + (S.name || 'Người ngủ nướng'); $('tagn').textContent = S.name || 'Người ngủ nướng'; }
 
   // Tư thế
-  const SEATS = { window: { x: -3.55, z: -.1, y: .5, r: Math.PI / 2 }, bean: { x: 2.3, z: 1.72, y: .5, r: -2.3 + Math.PI * .5 } };
+  const SEATS = { tv: { x: 2.3, z: 1.72, y: .5, r: 2.95 }, window: { x: -3.55, z: -.1, y: .5, r: Math.PI / 2 }, bean: { x: 2.3, z: 1.72, y: .5, r: -2.3 + Math.PI * .5 } };
   let seat = null, mate = null, mT = 0, mN = 0;
   function spot(r, down) { r.rotation.set(0, MS.r, 0); const k = down ? 0 : -.37; r.position.set(MS.x + Math.sin(MS.r) * k, down ? .5 - .77 : 0, MS.z + Math.cos(MS.r) * k); }
   function place() {
@@ -105,14 +105,15 @@ function start() {
     else if ((mode === 'sleep' || mode === 'lie') && !open) { tx = 0; ty = .95; tz = BZ + .25; y = .5 + Math.sin(performance.now() / 9000) * .15; p = .52; d = 4.1; if (auto === null) auto = 1; }
     else if (open === 'sleep' || open === 'cos' || open === 'acc' || open === 'me') { tx = me.root.position.x; ty = open === 'me' || open === 'acc' ? 1.3 : 1.0; tz = me.root.position.z; y = me.root.rotation.y + dy; p = .1; d = open === 'me' || open === 'acc' ? 2.4 : 3.7; }
     else if (open === 'bed') { tx = 0; ty = 1.12; tz = BZ + .2; y = dy + .35; p = .26; d = 5.4; }
-    if (mode === 'sit' && !open) { tx = seat.x * .72; ty = .9; tz = seat.z * .9; } me.root.visible = !!S.sex && !(open === 'bed' && mode === 'walk');
+    if (watching() && !open) { tx = TVP.x - (asp < 1 ? -.02 : .06); ty = asp < 1 ? 1.88 : 1.68; tz = -3.4; y = T.MathUtils.clamp(-.2 + wrap(yaw + .12) * .2, -.5, 0); p = .03; d = (asp < 1 ? 2.95 : 2.3) * T.MathUtils.clamp(dist / 5.6, .8, 1.25); }
+    else if (mode === 'sit' && !open) { tx = seat.x * .72; ty = .9; tz = seat.z * .9; } me.root.visible = !!S.sex && !(open === 'bed' && mode === 'walk');
     if (asp < 1) d *= Math.min(1.65, 1 + (1 - asp) * .75);
     const q = ease ? 1 : 1 - Math.exp(-dt * 6); V.x += (tx - V.x) * q; V.y += (ty - V.y) * q; V.z += (tz - V.z) * q; V.yaw += wrap(y - V.yaw) * (drag ? 1 - Math.exp(-dt * 22) : q); V.pit += (p - V.pit) * q; V.dist += (d - V.dist) * q;
     let ox = 0, oy = 0; if (!S.in) small ? oy = H * .3 : ox = -Math.min(400, W * .46) / 2; else if (open) small ? oy = H * .2 : ox = 190; V.off += (ox - V.off) * q; V.offy += (oy - V.offy) * q;
     const c = Math.cos(V.pit); cam.position.set(V.x + Math.sin(V.yaw) * c * V.dist, V.y + Math.sin(V.pit) * V.dist, V.z + Math.cos(V.yaw) * c * V.dist); cam.lookAt(V.x, V.y, V.z); cam.setViewOffset(W, H, V.off, V.offy, W, H);
     const P = cam.position; R.walls.back.visible = P.z > -RZ; R.walls.front.visible = P.z < RZ; R.walls.left.visible = P.x > -RX; R.walls.right.visible = P.x < RX;
   }
-  let dy = 0;
+  let dy = 0; const watching = () => mode === 'sit' && seat === SEATS.tv;
   function size() { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
 
   // Va chạm và tương tác
@@ -122,11 +123,11 @@ function start() {
     { id: 'bed', at: () => [0, BZ + .5, 2.05], n: () => 'Nằm xuống giường', f: lie }, { id: 'slp', at: () => [0, BZ + .5, 2.05], n: () => 'Đi ngủ', f: sleep }, { id: 'mas', at: () => [MS.x, MS.z, 1.15], n: () => 'Massage', f: () => panel('rest') }, { id: 'sign', at: () => [SIGN.x, SIGN.z + .3, .95], n: () => 'Đọc bảng hiệu', f: () => say('Ở đây có quy trình 14 bước. Bước cuối là bước vào trái tym em.', 6000) }, { id: 'ward', at: () => [3.1, -1.75, 1.35], n: () => 'Mở tủ quần áo', f: () => panel('sleep') },
     { id: 'van', at: () => [3.0, .42, .95], n: () => 'Soi gương', f: () => panel('me') }, { id: 'win', at: () => [-3.2, -.1, 1.25], n: () => 'Ngồi bên cửa sổ', f: () => sit('window') },
     { id: 'rain', at: () => [-3.2, -.1, 1.25], n: () => S.rain ? 'Cho tạnh mưa' : 'Gọi mưa', f: () => { S.rain = !S.rain; world(); } }, { id: 'bean', at: () => [2.35, 1.75, 1.15], n: () => 'Ngồi ghế lười', f: () => sit('bean') },
-    { id: 'mus', at: () => [3.2, -2.75, 1.25], n: () => music.on ? 'Tắt nhạc' : 'Bật đĩa nhạc', f: () => toggleMusic() }, { id: 'lamp', at: () => [-2.12, -2.6, 1.2], n: () => S.lamp ? 'Tắt đèn phòng' : 'Bật đèn phòng', f: () => { S.lamp = !S.lamp; save(); } }, NL = { id: 'night', at: () => [2.12, -2.6, 1.2], n: () => S.night ? 'Tắt đèn ngủ' : 'Bật đèn ngủ', f: () => { S.night = !S.night; save(); } },
+    { id: 'tv', at: () => pos.z > 0 ? [2.35, 1.75, 1.1] : [TVP.x - .1, -2.7, 1.3], n: () => 'Xem TV', f: watchTV }, { id: 'mus', at: () => [3.2, -2.75, 1.25], n: () => music.on ? 'Tắt nhạc' : 'Bật đĩa nhạc', f: () => toggleMusic() }, { id: 'lamp', at: () => [-2.12, -2.6, 1.2], n: () => S.lamp ? 'Tắt đèn phòng' : 'Bật đèn phòng', f: () => { S.lamp = !S.lamp; save(); } }, NL = { id: 'night', at: () => [2.12, -2.6, 1.2], n: () => S.night ? 'Tắt đèn ngủ' : 'Bật đèn ngủ', f: () => { S.night = !S.night; save(); } },
     { id: 'cat', at: () => [cat.g.position.x, cat.g.position.z, .85], n: () => 'Vuốt mèo Mướp', f: pet }];
   let hintK = '';
   function hints() {
-    let l = []; if (mode === 'sleep') l = [{ n: () => 'Thức dậy', f: wake }, { n: () => S.snore ? 'Tắt tiếng ngáy' : 'Bật tiếng ngáy', f: () => setSnore(!S.snore) }, NL]; else if (mode === 'lie') l = [{ n: () => 'Đi ngủ', f: sleep }, { n: () => 'Đứng dậy', f: rise }, NL]; else if (mode === 'massage' && !open) l = [{ n: () => 'Kết thúc', f: rise }, { n: () => 'Đổi người làm', f: () => massage(S.mz.role === 'get' ? 'give' : 'get') }, { n: () => 'Đổi kiểu: ' + STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][1].toLowerCase(), f: () => { S.mz.style = STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][0]; save(); } }]; else if (mode === 'sit') l = [{ n: () => 'Đứng lên', f: stand }]; else if (!open) l = ACT.map(a => { const [x, z, r] = a.at(); return { ...a, d: Math.hypot(pos.x - x, pos.z - z) / r }; }).filter(a => a.d < 1).sort((a, b) => a.d - b.d).slice(0, 3);
+    let l = []; if (mode === 'sleep') l = [{ n: () => 'Thức dậy', f: wake }, { n: () => S.snore ? 'Tắt tiếng ngáy' : 'Bật tiếng ngáy', f: () => setSnore(!S.snore) }, NL]; else if (mode === 'lie') l = [{ n: () => 'Đi ngủ', f: sleep }, { n: () => 'Đứng dậy', f: rise }, NL]; else if (mode === 'massage' && !open) l = [{ n: () => 'Kết thúc', f: rise }, { n: () => 'Đổi người làm', f: () => massage(S.mz.role === 'get' ? 'give' : 'get') }, { n: () => 'Đổi kiểu: ' + STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][1].toLowerCase(), f: () => { S.mz.style = STY[(STY.findIndex(q => q[0] === S.mz.style) + 1) % 3][0]; save(); } }]; else if (watching()) l = [{ n: () => 'Đứng lên', f: stand }, { n: () => 'Đổi kênh', f: () => channel(1) }, { n: () => S.tv ? 'Tắt TV' : 'Bật TV', f: () => tvOn(!S.tv) }]; else if (mode === 'sit') l = [{ n: () => 'Đứng lên', f: stand }]; else if (!open) l = ACT.map(a => { const [x, z, r] = a.at(); return { ...a, d: Math.hypot(pos.x - x, pos.z - z) / r }; }).filter(a => a.d < 1).sort((a, b) => a.d - b.d).slice(0, 3);
     near = l; const k = l.map(a => a.n()).join('|') + S.in; if (k === hintK) return; hintK = k; const h = $('hint'); h.textContent = ''; l.forEach((a, i) => { const b = document.createElement('button'); const kb = document.createElement('kbd'); kb.textContent = 'EFR'[i]; b.append(kb, a.n()); b.onclick = () => { a.f(); b.blur(); }; h.append(b); });
   }
   let sayT; function say(s, ms = 4200) { const e = $('say'); e.textContent = s; e.removeAttribute('data-off'); clearTimeout(sayT); if (ms) sayT = setTimeout(() => e.setAttribute('data-off', ''), ms); }
@@ -226,7 +227,7 @@ function start() {
     if (open === 'bed') { cards(p, 'bed', BEDS, i => S.bed === i, i => { S.bed = i; S.wall = S.blanket = ''; setBed(); save(); }); sws(p, 'Màu chăn', ['', ...DYES], () => S.blanket, c => { S.blanket = c; setBlanket(); save(); }); el('p', p, { textContent: 'Đổi giường thì tường, sàn và chăn đổi theo. Kéo chuột trong phòng để xoay xem.' }); }
     if (open === 'sleep' || open === 'cos') { const l = forSex(open === 'sleep' ? SLEEP : COS, S.sex), dy0 = el('div', p); const dyes = () => { dy0.textContent = ''; const o = l.find(q => q.id === S.outfit); if (!o) return; const c0 = colOf(o, S.sex), dk = dyeKey(o, S.sex), cs = DYES.includes(c0) ? DYES : [c0, ...DYES]; sws(dy0, 'Màu ' + nameOf(o, S.sex).toLowerCase(), cs, () => S.dye[dk] || c0, c => { S.dye[dk] = c; dress(); save(); const i = l.indexOf(o); askShot(open, o.id, g.children[i].firstChild); }); dy0.style.marginBottom = '14px'; }; const g = cards(p, open, l, i => S.outfit === i, i => { pickO(i); dyes(); }); dyes(); }
     if (open === 'acc') { cards(p, 'acc', forSex(ACCS, S.sex), i => S.acc.includes(i), i => { const a = ACCS.find(q => q.id === i); S.acc = S.acc.includes(i) ? S.acc.filter(q => q !== i) : [...S.acc.filter(q => ACCS.find(w => w.id === q).slot !== a.slot), i]; dress(); save(); }); el('p', p, { textContent: 'Đồ đội đầu tạm cất đi khi bộ đồ đã có mũ. Bấm lần nữa để tháo.' }); }
-    if (open === 'room') { seg(p, 'Thời gian', Object.entries(TIMES).map(([k, v]) => [k, v.n]), () => S.time, v => { S.time = v; drawView(clk); clock(); save(); }); seg(p, 'Ngoài cửa sổ', [[false, 'Trời quang'], [true, 'Mưa']], () => S.rain, v => { S.rain = v; drawView(clk); clock(); if (v) audio(); wet(); save(); }); lights(p); sws(p, 'Màu tường', ['', '#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0', '#3f6f86', '#f3e6dc'], () => S.wall, c => { S.wall = c; paint(); save(); }); el('h3', p, { textContent: 'Tư thế' }); const g = el('div', p, { className: 'seg' }); EM.forEach(([k, n]) => el('button', g, { textContent: n }).onclick = () => do_(k)); }
+    if (open === 'room') { tvUI(p); seg(p, 'Thời gian', Object.entries(TIMES).map(([k, v]) => [k, v.n]), () => S.time, v => { S.time = v; drawView(clk); clock(); save(); }); seg(p, 'Ngoài cửa sổ', [[false, 'Trời quang'], [true, 'Mưa']], () => S.rain, v => { S.rain = v; drawView(clk); clock(); if (v) audio(); wet(); save(); }); lights(p); sws(p, 'Màu tường', ['', '#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0', '#3f6f86', '#f3e6dc'], () => S.wall, c => { S.wall = c; paint(); save(); }); el('h3', p, { textContent: 'Tư thế' }); const g = el('div', p, { className: 'seg' }); EM.forEach(([k, n]) => el('button', g, { textContent: n }).onclick = () => do_(k)); }
     if (open === 'rest') {
       if (!S.mz.sex) S.mz.sex = other2(); const go = el('div', p, { className: 'acts' }); el('button', go, { className: 'big', textContent: 'Nằm xuống giường' }).onclick = lie; el('button', go, { className: 'big', textContent: 'Đi ngủ' }).onclick = sleep;
       seg(p, 'Tiếng ngáy khi ngủ', [[true, 'Khò khò'], [false, 'Ngủ êm']], () => S.snore, setSnore);
@@ -241,6 +242,29 @@ function start() {
   $('pr').onclick = () => { if (open === 'bed') { S.bed = other(BEDS, S.bed); S.wall = S.blanket = ''; setBed(); } if (open === 'sleep' || open === 'cos') { const id = other(forSex(open === 'cos' ? COS : SLEEP, S.sex), S.outfit); S.dye[(S.sex === 'm' ? 'm:' : '') + id] = pick(DYES); pickO(id); } if (open === 'acc') { const t = {}; forSex(ACCS, S.sex).forEach(a => { if (Math.random() < .5) t[a.slot] = a.id; }); S.acc = Object.values(t); dress(); } if (open === 'room') { S.time = pick(Object.keys(TIMES)); S.rain = Math.random() < .4; S.wall = pick(['#f2a7a0', '#e9a3b5', '#f3d08a', '#a9c08f', '#8fc7bb', '#9fcfe0']); paint(); drawView(clk); clock(); if (S.rain) audio(); wet(); } save(); fillPanel(); };
   $('bMus').onclick = toggleMusic; $('bCat').onclick = callCat; $('bHide').onclick = hide; $('bHelp').onclick = () => say(matchMedia('(pointer:coarse)').matches ? 'Kéo cần tròn để đi, vuốt trên phòng để xoay, chụm hai ngón để phóng. Lại gần đồ vật sẽ hiện nút.' : 'WASD hoặc phím mũi tên để đi, Shift để chạy, kéo chuột để xoay, lăn để phóng. E, F, R để dùng đồ vật, 1 đến 4 để tạo dáng, C gọi mèo, H ẩn giao diện.', 9000);
 
+  // TV
+  let vid = null, vurl = '', tvT = 0, tvK = '', tvN = 0, osd = 0;
+  function watchTV() { sit('tv'); if (!S.tv) tvOn(true); audio(); osd = clk + 2.5; vplay(); }
+  function vplay() { if (vid) { vid.volume = S.tvS / 100; vid.muted = !S.tvS; if (S.tv) vid.play().catch(() => {}); else vid.pause(); } }
+  function tvOn(v) { S.tv = v; osd = clk + 2.5; vplay(); save(); }
+  function dropVid() { if (vid) { vid.onerror = vid.onloadeddata = null; vid.pause(); vid.removeAttribute('src'); vid.load(); URL.revokeObjectURL(vurl); vid = null; } }
+  function channel(d, i) { dropVid(); S.ch = i ?? (S.ch + d + CHANNELS.length) % CHANNELS.length; S.tv = true; osd = clk + 2.5; if (ac && S.tvS) note(880, ac.currentTime, .08, .05); save(); if (open === 'room') fillPanel(); }
+  function openVid(f) { if (!f) return; dropVid(); const v = vid = document.createElement('video'); v.loop = v.playsInline = true; vurl = v.src = URL.createObjectURL(f); S.tv = true; audio(); v.onerror = () => { dropVid(); say('Trình duyệt không mở được video này. Bạn thử file .mp4 nhé.'); if (open === 'room') fillPanel(); }; v.onloadeddata = () => { say('Đang phát video của bạn trên TV.', 2600); }; vplay(); if (open === 'room') fillPanel(); }
+  function tvStep(dt) {
+    const k = S.tv ? 1 : 0; R.tvM.color.setScalar(S.tv ? (mode === 'sleep' ? .5 : .95) : 0); R.tvLed.color.set(S.tv ? '#36c9a0' : '#e4572e'); const c = CHANNELS[S.ch]; R.tvL.color.set(vid ? '#b8c8dc' : c.c); R.tvL.intensity += (k * (mode === 'sleep' ? .25 : .6) * (S.ch === 2 && !vid ? .85 + Math.sin(clk * 9) * .1 + Math.sin(clk * 23) * .06 : 1) - R.tvL.intensity) * Math.min(1, dt * 8);
+    if (!S.tv || (tvT += dt) < (vid ? .033 : .07)) return; tvT = 0; const g = R.tvC.getContext('2d'); g.textAlign = 'left';
+    if (vid) { g.fillStyle = '#000'; g.fillRect(0, 0, TVW, TVH); const w = vid.videoWidth, h = vid.videoHeight; if (w && vid.readyState > 1) { const q = Math.min(TVW / w, TVH / h); g.drawImage(vid, (TVW - w * q) / 2, (TVH - h * q) / 2, w * q, h * q); } } else c.draw(g, clk);
+    if (clk < osd) { g.textAlign = 'left'; g.font = '600 20px "Be Vietnam Pro",sans-serif'; const s = vid ? 'Video của bạn' : `Kênh ${S.ch + 1}: ${c.n}`; g.fillStyle = 'rgba(20,10,16,.78)'; g.fillRect(14, 308, g.measureText(s).width + 28, 38); g.fillStyle = '#fff'; g.fillText(s, 28, 334); }
+    R.tvT.needsUpdate = true;
+    // tiếng nền của kênh, chỉ khi đang ngồi xem
+    if (ac && watching() && S.tvS && !vid && clk > tvN) { const v = S.tvS / 100, n = ac.currentTime; if (S.ch === 2) { tvN = clk + .05 + Math.random() * .22; note(900 + Math.random() * 2400, n, .025, .05 * v, 'square'); } else if (S.ch === 1) { tvN = clk + .3 + Math.random() * .9; const f = 340 + Math.random() * 420; note(f, n, .12, .06 * v); note(f * 1.5, n + .06, .1, .04 * v); } else if (S.ch === 3) { const m = [0, 4, 7, 9, 7, 4, 2, 7], i = Math.floor(clk / .24); tvN = (i + 1) * .24; note(hz(m[i % 8] + (i % 16 > 7 ? 5 : 0)), n, .2, .05 * v, 'triangle'); } else if (S.ch === 4) { tvN = clk + 2.6; [0, 7, 12].forEach((q, i) => note(hz(q), n + i * .22, 1.1, .05 * v)); } else { tvN = clk + 1.4; note(hz([0, 5, 7, 3][Math.floor(clk / 1.4) % 4] - 5), n, 1.3, .04 * v, 'triangle'); note(hz(12), n + .7, .3, .02 * v); } }
+  }
+  function tvUI(p) {
+    seg(p, 'TV', [[true, 'Bật'], [false, 'Tắt']], () => S.tv, tvOn); seg(p, 'Kênh', CHANNELS.map((c, i) => [i, c.n]), () => vid ? -1 : S.ch, i => channel(0, i));
+    const a = el('div', p, { className: 'acts' }); const lb = el('label', a, { className: 'big file', textContent: 'Mở video của bạn' }), f = el('input', lb, { type: 'file', accept: 'video/*', id: 'tvfile' }); f.onchange = () => openVid(f.files[0]); el('button', a, { className: 'big', textContent: 'Ngồi xem TV' }).onclick = watchTV;
+    const rl = el('label', p, { className: 'rng' }); el('span', rl, { textContent: 'Tiếng TV' }); const ri = el('input', rl, { type: 'range', id: 'r-tv', min: 0, max: 100, step: 5, value: S.tvS }), o = el('output', rl, { textContent: S.tvS + '%' }); ri.oninput = () => { S.tvS = +ri.value; o.textContent = S.tvS + '%'; vplay(); save(); };
+  }
+
   // Mèo
   function catStep(dt, t) {
     const g = cat.g, p = g.position; cat.t -= dt; let go = null, sp = .55; if (cat.st === 'bed') { p.set(bed.w && bed.w < 1.5 ? .46 : .55, bed.h + .13, BZ + .55); g.rotation.y = 2.4; } else p.y = 0;
@@ -254,13 +278,13 @@ function start() {
   function tick(dt) {
     clk += dt; let ix = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + joy.x, iz = (keys.d ? 1 : 0) - (keys.u ? 1 : 0) + joy.y; const l = Math.hypot(ix, iz), want = S.in && mode === 'walk' && l > .12;
     if (want) { if (open) panel(null); emote = null; const a = Math.atan2(ix, iz) + V.yaw, v = (keys.run ? 3.1 : 1.75) * Math.min(1, l); step(Math.sin(a) * v * dt, Math.cos(a) * v * dt); face += wrap(a - face) * Math.min(1, dt * 11); } moving += ((want ? 1 : 0) - moving) * Math.min(1, dt * 10);
-    if (mode === 'walk') place(); pose(clk, dt); if (mate) pose(clk, dt, mate, S.mz.role === 'get' ? 'giver' : 'recv'); light(dt); camera(dt); ease = null; catStep(dt, clk);
+    if (mode === 'walk') place(); pose(clk, dt); if (mate) pose(clk, dt, mate, S.mz.role === 'get' ? 'giver' : 'recv'); light(dt); camera(dt); ease = null; catStep(dt, clk); tvStep(dt);
     R.doors.forEach((d, i) => { const o = open === 'sleep' || open === 'cos' || open === 'acc'; d.rotation.y += ((o ? (i ? 1.75 : -1.75) : 0) - d.rotation.y) * Math.min(1, dt * 5); }); if (music.on) R.disc.rotation.y -= dt * 3.4; R.arm.rotation.y += ((music.on ? -.62 : 0) - R.arm.rotation.y) * Math.min(1, dt * 4); tune();
     if (!calm) { R.sway.forEach((q, i) => q.rotation.z = Math.sin(clk * .9 + i) * .05); const u = bedG.userData; u.sway?.forEach((q, i) => q.rotation.z = Math.sin(clk * 1.1 + i * 1.7) * .05); u.birds?.forEach((q, i) => q.position.y = 1.16 + Math.max(0, Math.sin(clk * 3 + i * 2) - .8) * .16); if (u.globe) u.globe.rotation.y += dt * .25; }
     if (S.rain && (rainT += dt) > .08) { rainT = 0; drawView(clk); }
     if (mode === 'sleep') { if (S.snore && clk > snT) { snT = clk + 3.9; snore(); fx('khò', { x: .15, z: BZ - .7 }, bed.h + .5); setTimeout(() => mode === 'sleep' && fx('khò', { x: .15, z: BZ - .7 }, bed.h + .5), 750); } if (!S.snore && (zT += dt) > 1.5) { zT = 0; fx('z', { x: .1, z: BZ - .7 }, bed.h + .45); } if (clk > dreamT) { say('Đang mơ: ' + bed.dream[dreamN++ % 3], 7600); dreamT = clk + 11; } }
     if (mode === 'massage' && clk > mT) { mT = clk + 6; say(MSAY[S.mz.style][mN++ % 3], 3600); }
-    if (S.in) { hints(); const r = me.root.position, [x, y] = toScreen(r.x, mode === 'sit' || mode === 'massage' && S.mz.role === 'get' ? 1.72 : 2.12, r.z), n = $('tagn'); n.hidden = mode === 'sleep' || mode === 'lie' || !!open; n.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
+    if (S.in) { hints(); const r = me.root.position, [x, y] = toScreen(r.x, mode === 'sit' || mode === 'massage' && S.mz.role === 'get' ? 1.72 : 2.12, r.z), n = $('tagn'); n.hidden = watching() || mode === 'sleep' || mode === 'lie' || !!open; n.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; }
   }
   function frame(ms) { requestAnimationFrame(frame); if (window.__hold) return; const raw = (ms - last) / 1000; last = ms; const dt = Math.min(.05, raw || .016); tick(dt); ren.render(scene, cam); if (queue.length) { const [k, i, im, key] = queue.shift(); const s = shots[key] ||= shoot(k, i); if (s) im.src = s; } else if (raw < .5 && ++frames < 400) { slow += raw > .034 ? 1 : 0; if (frames === 120 && slow > 80) { ren.setPixelRatio(1); size(); } } }
 
@@ -276,7 +300,7 @@ function start() {
   const boot = d => { if (d && d.bed) { load(d); pos.set(S.x, 0, S.z); dress(); setBed(); drawView(0); $('name').value = S.name; showStart(); if (S.in) enter(); } };
   window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data); S.in = S.in && !$('hud').hidden;
   document.fonts?.load?.('74px "Paytone One"', 'Ở đây có quy trình 14 bước. Bước cuối là bước vào trái tym em.').then(() => { const q = R.signT; if (q.redraw) { q.redraw(); q.needsUpdate = true; } }).catch(() => {});
-  window.__g = { S, lie, rise, massage, snore, audio, mode: () => mode, tick, render: () => ren.render(scene, cam), panel, setSex, showStart, sleep, wake, sit, stand, pickO, do_, setBed, shoot, enter, pos, drawView, look: (a, b, c) => { yaw = a; pit = b; dist = c; }, step, dress, keys, near: () => near };
+  window.__g = { S, watchTV, channel, openVid, lie, rise, massage, snore, audio, mode: () => mode, tick, render: () => ren.render(scene, cam), panel, setSex, showStart, sleep, wake, sit, stand, pickO, do_, setBed, shoot, enter, pos, drawView, look: (a, b, c) => { yaw = a; pit = b; dist = c; }, step, dress, keys, near: () => near };
   requestAnimationFrame(frame);
 }
 }
