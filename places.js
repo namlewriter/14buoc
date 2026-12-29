@@ -6,7 +6,7 @@ const POOL = { x: -.6, z: -1.2, hx: 6.4, hz: 3.4, y: -.14 }, SLIDE = { x: -8.3, 
 const SUNB = [[-4.6, 5.0], [-2.7, 5.0], [-.8, 5.0], [1.1, 5.0]].map(([x, z], i) => ({ i, x, z, y: .43, r: Math.PI, ox: x + .95, oz: z - .2, k: 'sun' }));
 const RAPS = { w: 8.4, h: 4.725, y: 2.95, z: -8.02 }, RAPG = [-1.6, .3, 2.2, 4.1].flatMap((z, j) => (j === 3 ? [-3.35, -2.55, -.4, .4, 2.55, 3.35] : [-3.6, -2.7, -1.8, 1.8, 2.7, 3.6]).map((x, i) => ({ i: j * 6 + i, x, z, y: .5, r: Math.PI, ox: x, oz: z - .75, k: 'rap', duo: j === 3 })));
 // Đồ mua và quà cầm tay
-const GOODX = [['Bắp rang bơ', 'corn', '#ffd98a', '#e4323f'], ['Coca đá', 'cup', '#5a2a1c', '#2a1410'], ['Nước ngọt lon', 'can', '#2b7ac0', '#ffffff'], ['Khoai tây lát', 'snack', '#ffc53a', '#e4572e'], ['Gấu bông', 'plush', '#c98f5a', 'bear'], ['Vịt bông', 'plush', '#ffd23f', 'duck'], ['Mèo Mướp bông', 'plush', '#f0a65a', 'cat'], ['Bạch tuộc bông', 'plush', '#c79bf2', 'octo'], ['Trái tim bông', 'plush', '#f2557f', 'heart'], ['Khủng long bông', 'plush', '#7fc48a', 'dino']], GX = GOODS.length;
+const GOODX = [['Bắp rang bơ', 'corn', '#ffd98a', '#e4323f'], ['Coca đá', 'cup', '#5a2a1c', '#2a1410'], ['Nước ngọt lon', 'can', '#2b7ac0', '#ffffff'], ['Khoai tây lát', 'snack', '#ffc53a', '#e4572e'], ['Gấu bông', 'plush', '#c98f5a', 'bear'], ['Vịt bông', 'plush', '#ffd23f', 'duck'], ['Mèo Mướp bông', 'plush', '#f0a65a', 'cat'], ['Bạch tuộc bông', 'plush', '#c79bf2', 'octo'], ['Trái tim bông', 'plush', '#f2557f', 'heart'], ['Khủng long bông', 'plush', '#7fc48a', 'dino'], ['Sinh tố chuối', 'cup', '#f7d774', '#fff3c4'], ['Sữa đạm sô cô la', 'cup', '#7a4a30', '#a5724f'], ['Nước khoáng', 'can', '#8fd3e8', '#ffffff']], GX = GOODS.length;
 GOODX.forEach(([n, t, a, b]) => GOODS.push({ n, t, a, b, shop: -1 }));
 function plushMesh(a, b) {
   const g = new T.Group(), m = M(a, { roughness: 1 }), w = M(b === 'cat' ? '#fff3e0' : '#fff6ec', { roughness: 1 }), k = M('#2a1a1c'), B = (r, x, y, z, mat = m, sx = 1, sy = 1, sz = 1) => { const q = put(ball(r, 16, 12), mat, x, y, z, g); q.scale.set(sx, sy, sz); return q; }, eyes = (y, z, d = .032) => { for (const s of [-1, 1]) B(.0085, s * d, y, z, k); };
@@ -93,7 +93,7 @@ function buildCinema(scene) {
 }
 
 // ---- Siêu thị ----
-const SHELF = Object.keys(FOOD).map((id, i) => { const r = i < 5 ? 0 : i < 10 ? 1 : 2, k = r === 0 ? i : r === 1 ? i - 5 : i - 10; return { id, x: r < 2 ? -5.6 + k * 2.1 : -4.6 + k * 2.4, z: [-3.2, -.2, 2.8][r], r }; }), CASHIER = { x: 6.6, z: 4.2 };
+const SHELF = Object.keys(FOOD).map((id, i) => { const r = i < 5 ? 0 : i < 10 ? 1 : 2, k = r === 0 ? i : r === 1 ? i - 5 : i - 10; return { id, x: r < 2 ? -5.6 + k * 2.1 : -5.6 + k * 2.1, z: [-3.2, -.2, 2.8][r], r }; }), CASHIER = { x: 6.6, z: 4.2 };
 function buildMarket(scene) {
   const W = hallBase(scene, 9, 4.4, '#f4f8ee', tiles('#fbfaf5', '#eef1ea', '#d8ddd4', 2), 2, { trim: '#3f9a5f' }), { g, box, glow: gl, solid } = W, [hx, hz] = HALL[9]; seed = 919;
   for (const r of [0, 1, 2]) { const z = [-3.2, -.2, 2.8][r], x0 = -6.8, x1 = r < 2 ? 4 : 3.9, cx = (x0 + x1) / 2, w = x1 - x0; box('#dfe4dc', cx, .1, z, w, .2, .95); box('#c9d2c6', cx, .72, z, w, 1.2, .06); for (const y of [.42, .82, 1.2]) box('#ffffff', cx, y, z, w, .04, .9); for (const x of [x0, x1]) box('#3f9a5f', x, .72, z, .06, 1.36, .95); solid(x0 - .05, x1 + .05, z - .5, z + .5);
