@@ -26,13 +26,28 @@ float gf(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*gn(p);p=mat2(1.6,1.2,
 		reflectedLight.directDiffuse+=uSSS*max(k,vec3(0.))*directLight.color*BRDF_Lambert(material.diffuseColor)*vec3(1.12,.9,.82);
 		float th=pow(clamp(1.-abs(dot(geometry.normal,geometry.viewDir)),0.,1.),2.5)*pow(clamp(dot(-directLight.direction,geometry.viewDir)*.5+.5,0.,1.),3.); reflectedLight.directDiffuse+=uSSS*th*directLight.color*vec3(.34,.1,.05); }
 	#endif
+	#ifdef HAIR
+		{ vec3 px=dFdx(-geometry.position), py=dFdy(-geometry.position); vec2 ux=dFdx(vUv), uy=dFdy(vUv); vec3 T_=normalize(py*ux.x-px*uy.x+1e-7); vec3 hv=normalize(directLight.direction+geometry.viewDir); float th=dot(T_,hv), sp=pow(sqrt(max(0.,1.-th*th)),70.), sp2=pow(sqrt(max(0.,1.-(th+.12)*(th+.12))),18.); float vis=clamp(dot(geometry.normal,directLight.direction)*.8+.25,0.,1.); reflectedLight.directSpecular+=vis*directLight.color*(sp*.05+sp2*.3*material.diffuseColor); }
+	#endif
 	#ifdef LEAF
 		{ float bk=clamp(-dot(geometry.normal,directLight.direction)*.6+.4,0.,1.), vw=pow(clamp(dot(-directLight.direction,geometry.viewDir),0.,1.),4.); reflectedLight.directDiffuse+=uSSS*(bk*.5+vw*1.3)*directLight.color*BRDF_Lambert(material.diffuseColor)*vec3(1.35,1.25,.45); }
 	#endif
 ` + L.slice(j);
 }
 const SURF = `
-#ifdef GS
+#if defined(GS) && GS>=8
+{
+	vec3 q=vRest; float gD=length(vViewPosition);
+	#if GS==8
+		vec2 u1=vec2(atan(q.x,q.z)*.16+q.x*.7,q.y); float fw=1.-smoothstep(.3,.9,fwidth(u1.x*620.)+fwidth(u1.y*620.)), wv=gn(u1*vec2(420.,620.))*fw, fo=gf(vec2(q.x*13.+q.z*9.,q.y*6.5)), fo2=gf(vec2(q.x*5.-q.z*7.+9.,q.y*17.));
+		diffuseColor.rgb*=mix(1.,.86+.2*fo+.1*(wv-.5),uNoise); gH=(wv*.00025+fo*.008+fo2*.0022)*uNoise; roughnessFactor=mix(roughnessFactor,clamp(roughnessFactor+.1*(fo-.5),.08,1.),uRough);
+	#elif GS==9
+		float f1=1.-smoothstep(.3,.9,fwidth(q.x*900.)+fwidth(q.y*900.)), po=gn(q.xy*900.+q.z*400.)*f1, bl=gf(q.xy*24.+q.z*17.), b2=gf(q.xy*95.+q.z*60.); diffuseColor.rgb*=mix(vec3(1.),mix(vec3(1.03,.965,.95),vec3(.985,1.015,1.02),bl)*(.965+.07*b2),uNoise); gH=(po*.00016+b2*.0005)*uNoise; roughnessFactor=mix(roughnessFactor,clamp(.4+.2*b2+.1*po,.2,1.),uRough);
+	#elif GS==10
+		float a=gn(vec2(atan(q.x,q.z+.02)*70.,q.y*14.)); if(vCut<a*.075) discard; diffuseColor.rgb*=.7+.6*a;
+	#endif
+}
+#elif defined(GS)
 {
 	vec3 gP=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz; float gD=length(vViewPosition);
 	#ifdef FLAT_SHADED
@@ -68,7 +83,11 @@ const SURF = `
 `;
 T.Material.prototype.onBeforeCompile = function (s) {
   for (const k in GU) s.uniforms[k] = GU[k]; if (!s.fragmentShader.includes('#define STANDARD')) return;
-  s.fragmentShader = s.fragmentShader.replace('void main() {', `#ifdef GS\nuniform float uT,uNoise,uRough,uWet;${NOISE}\n#endif\nvoid main() {\nfloat gH=0.,gM=1.;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SURF).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=gM;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  const df = this.defines || {}, rest = df.CUT !== undefined || df.GS >= 8; if (rest) s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vRest;\n#ifdef CUT\nattribute float cut; varying float vCut;\n#endif\nvoid main() {\nvRest=position;\n#ifdef CUT\nvCut=cut;\n#endif\n');
+  s.fragmentShader = s.fragmentShader.replace('void main() {', `${rest ? 'varying vec3 vRest;\n#ifdef CUT\nvarying float vCut;\n#endif\n' : ''}#ifdef GS\nuniform float uT,uNoise,uRough,uWet;${NOISE}\n#endif\nvoid main() {\nfloat gH=0.,gM=1.;\n${df.CUT !== undefined ? df.CUT === 2 ? 'if(abs(vCut)>1.) discard;' : 'if(vCut<0.) discard;' : ''}`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + SURF).replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=gM;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+#ifdef HAIR
+	normal=normalize(vNormal);
+#endif
 #ifdef GS
 	{ vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float dt=dot(sx,r1)*faceDirection; vec2 dh=vec2(dFdx(gH),dFdy(gH)); normal=normalize(abs(dt)*normal-sign(dt)*(dh.x*r1+dh.y*r2)); }
 #endif`);
@@ -136,8 +155,8 @@ void main(){ vec3 c=texture2D(tC,u).rgb; float z=texture2D(tD,u).r; vec3 p=vp(u)
   const LOOK = { day: [[.0, .004, .012], [1.03, 1.0, .97], 1.1, .16, .16], dusk: [[.012, .004, .03], [1.07, 1.0, .93], 1.12, .2, .24], night: [[.0, .008, .03], [.98, 1.0, 1.06], 1.04, .2, .3], in: [[.012, .004, .01], [1.03, 1.0, .965], 1.06, .14, .2], party: [[.014, 0, .03], [1.03, .98, 1.05], 1.14, .2, .28] };
   // st: { t giờ, rain, out ngoài trời, me vị trí người chơi, r bán kính không nhòe, look }
   G.render = (st, dt = .016) => {
-    const L = lv(), out = st.out, P = SKYP[st.t]; GU.uNoise.value = act('noise') ? 1 : 0; GU.uRough.value = act('rough') ? 1 : 0; GU.uSSS.value = act('sss') ? 1 : 0; GU.uWet.value = out && st.rain && act('rough') ? 1 : 0; GU.uTaps.value = L > 2 ? 16 : 9;
-    const sc = sun.shadow.camera, span = sc.right - sc.left; GU.uSoft.value = act('soft') ? (sc.far - sc.near) * (out ? (st.t === 'day' ? .02 : .022) : .09) / span : 0; GU.uSearch.value = Math.min(.03, (out ? .75 : .22) / span);
+    const L = lv(), out = st.out, P = SKYP[st.t]; GU.uNoise.value = act('noise') ? 1 : 0; GU.uRough.value = act('rough') ? 1 : 0; GU.uSSS.value = act('sss') ? 1 : 0; GU.uWet.value = out && st.rain && act('rough') ? 1 : 0; GU.uTaps.value = L > 2 ? 20 : 14;
+    const sc = sun.shadow.camera, span = sc.right - sc.left; GU.uSoft.value = act('soft') ? (sc.far - sc.near) * (out ? (st.t === 'day' ? .02 : .022) : .09) / span : 0; GU.uSearch.value = Math.min(.03, (out ? .34 : .16) / span);
     if (!L || G.off) { ren.setRenderTarget(null); ren.render(scene, cam); cut = true; return; }
     alloc(); const tm = ren.toneMapping, ar = ren.shadowMap.autoUpdate; ren.toneMapping = T.NoToneMapping; ren.setRenderTarget(A); ren.render(scene, cam); ren.shadowMap.autoUpdate = false;
     U.tC.value = A.texture; U.tD.value = A.depthTexture; U.res.value.set(W, H); U.iP.value.copy(cam.projectionMatrixInverse); U.P.value.copy(cam.projectionMatrix); U.cw.value.copy(cam.matrixWorld); U.tS.value = sun.shadow.map?.texture || null; U.sM.value.copy(sun.shadow.matrix); U.sunV.value.copy(sunDir(st.t));
