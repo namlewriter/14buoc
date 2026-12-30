@@ -27,7 +27,7 @@ float gf(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*gn(p);p=mat2(1.6,1.2,
 		float th=pow(clamp(1.-abs(dot(geometry.normal,geometry.viewDir)),0.,1.),2.5)*pow(clamp(dot(-directLight.direction,geometry.viewDir)*.5+.5,0.,1.),3.); reflectedLight.directDiffuse+=uSSS*th*directLight.color*vec3(.34,.1,.05); }
 	#endif
 	#ifdef HAIR
-		{ vec3 px=dFdx(-geometry.position), py=dFdy(-geometry.position); vec2 ux=dFdx(vUv), uy=dFdy(vUv); vec3 T_=normalize(py*ux.x-px*uy.x+1e-7); vec3 hv=normalize(directLight.direction+geometry.viewDir); float th=dot(T_,hv), sp=pow(sqrt(max(0.,1.-th*th)),70.), sp2=pow(sqrt(max(0.,1.-(th+.12)*(th+.12))),18.); float vis=clamp(dot(geometry.normal,directLight.direction)*.8+.25,0.,1.); reflectedLight.directSpecular+=vis*directLight.color*(sp*.05+sp2*.3*material.diffuseColor); }
+		{ vec3 px=dFdx(-geometry.position), py=dFdy(-geometry.position); vec2 ux=dFdx(vUv), uy=dFdy(vUv); vec3 T_=normalize(py*ux.x-px*uy.x+1e-7); vec3 hv=normalize(directLight.direction+geometry.viewDir); float th=dot(T_,hv), sp=pow(sqrt(max(0.,1.-th*th)),70.), sp2=pow(sqrt(max(0.,1.-(th+.12)*(th+.12))),18.); float vis=clamp(dot(geometry.normal,directLight.direction)*.8+.25,0.,1.); reflectedLight.directSpecular+=vis*directLight.color*(sp*(vec3(.006)+.35*material.diffuseColor)+sp2*.3*material.diffuseColor); }
 	#endif
 	#ifdef LEAF
 		{ float bk=clamp(-dot(geometry.normal,directLight.direction)*.6+.4,0.,1.), vw=pow(clamp(dot(-directLight.direction,geometry.viewDir),0.,1.),4.); reflectedLight.directDiffuse+=uSSS*(bk*.5+vw*1.3)*directLight.color*BRDF_Lambert(material.diffuseColor)*vec3(1.35,1.25,.45); }
