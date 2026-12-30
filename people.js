@@ -51,7 +51,7 @@ const dark = c => mix(c, '#1a0d14', .35), pale = c => mix(c, '#ffffff', .55);
 function buildPerson(L) {
   const root = new T.Group(), J = { root, male: L.sex === 'm' };
   const male = L.sex === 'm', B = male ? { sh: 1.16, hip: .93, arm: .208, w: .147 } : { sh: .94, hip: 1.05, arm: .174, w: .127 }; root.scale.setScalar(male ? 1.05 : .98);
-  const skin = M(SKINS[L.skin], { roughness: .7 }), hairM = M(HAIRC[L.hairC], { roughness: .6 });
+  const skin = tag(M(SKINS[L.skin], { roughness: .58 }), { SSS: '' }), hairM = M(HAIRC[L.hairC], { roughness: .6 });
   J.hips = grp(root, 0, .88, 0); J.body = grp(J.hips);
   J.head = grp(J.body, 0, .71, 0);
   for (const [s, k] of [[1, 'L'], [-1, 'R']]) {
