@@ -1,4 +1,4 @@
-// Tám kiểu giường. Mỗi giường nằm dọc trục z, đầu giường ở -z.
+// Tám kiểu giường đầu tiên. Mỗi giường nằm dọc trục z, đầu giường ở -z.
 // h: mặt đệm, w: bề ngang (hoặc R nếu tròn), theme: màu phòng đi kèm
 const wood = '#b57a4a', woodD = '#7c4b2c';
 function base(g, w, h, mat, sheet = '#fffaf6') {
@@ -129,12 +129,12 @@ const peacockTex = () => texCache.peacock || (texCache.peacock = canvasTex(1024,
 function makeBlanket(bed, spec, sleeping) {
   const xs = Array.isArray(sleeping) ? sleeping : [], hump = x => xs.reduce((m, c) => Math.max(m, Math.exp(-(((x - c) / .32) ** 4))), 0); const amp = xs.hi ? 1.5 : 1; sleeping = xs.length > 0;
   const nx = 44, nz = 40, half = z => bed.R ? Math.sqrt(Math.max(.02, bed.R ** 2 - z * z)) : bed.w / 2;
-  const z0 = xs.hi ? -.16 : -.32, z1 = bed.R ? bed.R - .16 : 1.05, drop = bed.id === 'pod' ? .04 : bed.R ? .1 : .26, zd = bed.id === 'pod' || bed.R ? .02 : .2, W = (bed.w || bed.R * 2) + drop * 2;
+  const z0 = xs.hi ? -.16 : -.32, z1 = bed.R ? bed.R - .16 : 1.05, drop = (bed.id === 'pod' || bed.tuck) ? .04 : bed.R ? .1 : .26, zd = (bed.id === 'pod' || bed.tuck) || bed.R ? .02 : .2, W = (bed.w || bed.R * 2) + drop * 2;
   const g = new T.PlaneGeometry(1, 1, nx, nz), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) * 2, v = p.getY(i) + .5, zc = z1 + zd - v * (z1 + zd - z0), z = Math.min(zc, z1), hw = half(z), x0 = u * (hw + drop), ex = Math.max(0, Math.abs(x0) - hw), ez = Math.max(0, zc - z1);
     let x = Math.sign(x0) * (Math.min(Math.abs(x0), hw) + Math.min(ex, .03) + (ex > .03 ? Math.sin(z * 14) * .012 : 0)), y = bed.h + .055 - ex * .95 - ez;
-    if (!ex && !ez) { y += .012 * Math.sin(x * 9 + z * 5) + .014 * Math.sin(z * 11 - x * 3); if (sleeping) y += .27 * amp * hump(x) * Math.min(1, Math.max(0, (z1 + .02 - z) / .1)) * (z > .2 && z < .7 && !xs.hi ? .85 : 1); if (v > .93) y += .03; }
+    if (!ex && !ez) { y += .012 * Math.sin(x * 9 + z * 5) + .014 * Math.sin(z * 11 - x * 3); if (sleeping) y += .27 * amp * hump(x) * Math.min(1, Math.max(0, (z1 + .02 - z) / .1)) * (z > .2 && z < .7 && !xs.hi ? .85 : z > .55 ? 1.14 : 1); if (v > .93) y += .03; }
     p.setXYZ(i, x, y, z + Math.min(ez, .03) + (ez > .03 ? Math.sin(x * 14) * .012 : 0));
     if (spec[0] === 'peacock') uv.setXY(i, uv.getX(i), uv.getY(i)); else uv.setXY(i, uv.getX(i) * W * 1.4, uv.getY(i) * 1.9);
   }
